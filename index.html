@@ -1,186 +1,382 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Flash Distance Lab</title>
-    <link rel="stylesheet" href="styles.css">
-  </head>
-  <body>
-    <main>
-      <section class="lab-hero" aria-labelledby="page-title">
-        <img class="hero-photo" src="assets/studio-subject-background.png" alt="Studio portrait subject seated on a stool in a gray studio.">
-        <div class="hero-wash" aria-hidden="true"></div>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash Distance Lab</title>
+<meta name="claude:search" content="An interactive flash exposure simulator that teaches the inverse-square law to learning photographers. Move a strobe closer or farther from a seated portrait subject, switch between a bare flash and softboxes, change power in third stops, and watch the photo expose pixel by pixel, a handheld-meter style readout, a test sphere showing shadow softness and a top-down floor plan. Includes background falloff, highlight clipping stripes, a hold-as-reference button and practice challenges.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Chivo+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient studio assistant; exact, calm, hands-on.
+   IDEA: a handheld flash meter held up to a real studio set, with the floor plan and a test ball beside it.
+   PICTURE: the studio photo exposed pixel by pixel, a moving strobe or softbox, a meter LCD, a lit test sphere, a top-down plan.
+   COLOUR and TYPE: seamless-paper grey ground, meter-body charcoal, LCD grey-green, trigger red; Archivo (condensed for labels) + Chivo Mono numerals.
+   LAYOUT: photo, plan and sphere as one picture on the left, meter + controls on the right; practice under the photo; the rule below. */
+:root{color-scheme:light dark;--bg:light-dark(#d8d5cf,#191918);--ink:light-dark(#151514,#ecebe7);--mute:light-dark(#55534f,#a5a39d);--line:light-dark(#b2aea6,#3a3936);--body:#1e1f1f;--lcd:#c4ccbd;--lcdink:#1b2119;--red:#e2362b;--ok:light-dark(#1f6b3a,#7fd49b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"Chivo Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+h1,h2{font-stretch:78%;font-weight:750;line-height:1.05;text-wrap:balance;margin:0}
+button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
 
-        <header class="topbar">
-          <span class="brand-mark">Flash Distance Lab</span>
-          <span class="law-mark">power / distance<sup>2</sup></span>
-        </header>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.top h1{font-size:clamp(32px,4.4vw,52px)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:58ch}
+.unit{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.unit button{border:0;background:none;border-radius:999px;min-height:44px;padding:0 14px;cursor:pointer;color:var(--mute)}
+.unit button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Twice the distance, a quarter of the light.</h1>
+      <p>Move the strobe, change its power or put a softbox on it, and watch what her exposure, the wall behind her, the shadows and your meter do about it.</p>
+    </div>
+    <div class="unit" role="group" aria-label="Units"><button id="uFt" aria-pressed="true">Feet</button><button id="uM" aria-pressed="false">Metres</button></div>
+  </div>
+</div></header>
 
-        <div class="workbench">
-          <section class="lab-copy">
-            <p class="eyebrow">Inverse-square flash exposure</p>
-            <h1 id="page-title">Distance doubles. Light becomes one quarter.</h1>
-            <div class="formula-line" aria-label="Flash exposure formula">
-              <span>subject light</span>
-              <strong>=</strong>
-              <span>flash power</span>
-              <strong>/</strong>
-              <span>distance<sup>2</sup></span>
-            </div>
-          </section>
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
+.lab>aside{grid-row:span 2}.practice{grid-column:1;margin-top:8px}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}.lab>aside{grid-row:auto}}
+.frame{position:relative;aspect-ratio:1672/941;overflow:hidden;border-radius:4px;background:#000;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.frame>img,.frame>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.beam{position:absolute;top:8.6%;height:44%;transition:left .2s,width .2s,opacity .2s;background:linear-gradient(90deg,rgba(255,250,235,.5),rgba(255,250,235,0));mix-blend-mode:screen}
+.rig{position:absolute;bottom:13%;height:82%;width:auto;transition:left .2s;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+.tag{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.tag span{background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:3px 8px;border-radius:3px}
+.tag .warn{background:var(--red)}
+.exif{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:8px 2px 14px}
+.under{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;align-items:stretch}
+@media(max-width:520px){.under{grid-template-columns:minmax(0,1fr)}}
+.plan{position:relative;height:150px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.plan svg{position:absolute;inset:0;width:100%;height:100%}
+.ball{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0 8px}
+.ball canvas{display:block;width:100%;height:110px}
+.ball p{margin:2px 0 0;font-size:13px;color:var(--mute)}.ball b{color:var(--ink);font-weight:600}
+.cap{font-size:13px;color:var(--mute);margin:6px 2px 0}
+</style>
+<main class="band" style="padding-top:0"><div class="wrap lab">
+  <section aria-label="Studio set">
+    <div class="frame" id="frame">
+      <img id="photo" src="assets/studio.jpg" alt="A woman seated on a stool against a grey studio backdrop, lit from the left by a strobe on a stand.">
+      <canvas id="cv" role="img" aria-label="The studio photo as exposed by the current light setup" hidden></canvas>
+      <div class="beam" id="beam" aria-hidden="true"></div>
+      <svg class="rig" id="rig" aria-hidden="true"></svg>
+      <div class="tag"><span id="tagD" class="num">4 ft</span><span id="tagP" class="num">1/16</span><span id="tagW" class="warn" hidden>Highlights clipping</span></div>
+    </div>
+    <div class="exif num"><span>ISO 100</span><span>1/200 s</span><span>85 mm</span><span id="exifF">meter says f/5.6</span></div>
+    <div class="under">
+      <div>
+        <div class="plan"><svg id="plan" role="img" aria-label="Top-down floor plan of the set"></svg></div>
+        <p class="cap">Seen from above. The wall is the grey seamless behind her.</p>
+      </div>
+      <div class="ball">
+        <canvas id="ball" role="img" aria-label="Test sphere lit by the current light"></canvas>
+        <p>Shadow edge: <b id="soft">Hard</b><br><span id="ang" class="num">light spans 5° from her seat</span></p>
+      </div>
+    </div>
+  </section>
 
-          <section class="simulator" aria-label="Interactive flash distance simulator">
-            <div class="stage" id="stage">
-              <img class="stage-photo" src="assets/studio-subject-background.png" alt="Studio portrait subject seated on a stool in a gray studio.">
-              <div class="photo-vignette" aria-hidden="true"></div>
-              <div class="photo-light-cone" aria-hidden="true"></div>
-              <div class="distance-line" aria-hidden="true">
-                <span id="distanceBadge">4.0 ft</span>
-              </div>
+<style>
+.meter{background:var(--body);color:#e9e8e3;border-radius:14px;padding:16px;box-shadow:0 22px 40px -26px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08) inset}
+.mhead{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#9b9a95;margin:0 4px 10px}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:6px;padding:12px 14px 10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+.lcd small{display:block;font-size:13px;opacity:.75}
+.big{display:flex;align-items:baseline;gap:4px;font-size:clamp(46px,6vw,68px);line-height:1;font-weight:600;margin:4px 0 2px}
+.big sub{font-size:.38em;vertical-align:baseline}
+.lrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;border-top:1px solid rgba(27,33,25,.25);padding-top:7px;margin-top:8px}
+.lrow b{font-weight:600;text-align:right}
+.scale{position:relative;height:46px;margin:30px 4px 0}
+.ticks{position:absolute;left:0;right:0;top:12px;height:8px;background:repeating-linear-gradient(90deg,#77766f 0 1px,transparent 1px calc(12.5% - .125px));border-bottom:1px solid #77766f}
+.nums{position:absolute;left:0;right:0;top:24px;display:flex;justify-content:space-between;font-size:13px;color:#9b9a95;margin:0 -6px}
+.mark{position:absolute;top:0;width:0;transition:left .2s}
+.mark i{position:absolute;left:-7px;top:0;width:14px;height:12px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mark span{position:absolute;left:-30px;width:60px;text-align:center;top:-16px;font-size:12px}
+#mS i{background:var(--red)}#mB i{background:#c4ccbd}
+.hold{display:flex;gap:8px;margin-top:12px}
+.hold button{flex:1;min-height:44px;border-radius:999px;border:1px solid #4a4a47;background:#2a2b2b;color:#e9e8e3;cursor:pointer}
+.hold .primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.ctl{margin-top:18px}
+.ctl label,.ctl .lab2{display:flex;justify-content:space-between;font-weight:600;font-stretch:88%;margin:0}
+.ctl output{font-weight:600}
+input[type=range]{width:100%;accent-color:var(--red);height:44px;margin:0}
+.chips{display:grid;gap:6px}#dChips{grid-template-columns:repeat(7,1fr)}#pChips{grid-template-columns:repeat(8,1fr)}#mChips{grid-template-columns:repeat(3,1fr);margin-top:6px}
+@media(max-width:520px){#pChips{grid-template-columns:repeat(4,1fr)}}
+.chips button{min-height:44px;padding:0 2px;font-size:13px;border:1px solid var(--line);background:none;border-radius:4px;cursor:pointer}
+#mChips button{font-family:Archivo,system-ui,sans-serif;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+</style>
+  <aside aria-label="Meter and controls">
+    <div class="meter">
+      <div class="mhead"><span>Flash meter</span><span class="num" id="refTxt">Ref 4 ft · 1/16 · bare</span></div>
+      <div class="lcd num">
+        <small>Aperture for this light</small>
+        <div class="big"><span id="fBig">f/5.6</span><sub id="fTenth"></sub></div>
+        <div class="lrow"><span>Subject vs reference</span><b id="sStops">±0.0 EV</b><span>Light on subject</span><b id="sMul">same</b><span>Wall vs subject</span><b id="bStops">−2.0 EV</b></div>
+      </div>
+      <div class="scale" aria-hidden="true">
+        <div class="ticks"></div>
+        <div class="nums num"><span>−4</span><span>−3</span><span>−2</span><span>−1</span><span>0</span><span>+1</span><span>+2</span><span>+3</span><span>+4</span></div>
+        <div class="mark" id="mB"><i></i><span style="color:#c4ccbd">wall</span></div>
+        <div class="mark" id="mS"><i></i><span style="color:#ff8a80">her</span></div>
+      </div>
+      <div class="hold"><button class="primary" id="holdBtn">Hold as reference</button><button id="resetBtn">Reset</button></div>
+      <p id="sr" class="sr" aria-live="polite"></p>
+    </div>
 
-              <div class="photo-light-rig" aria-label="Movable light and stand">
-                <div class="photo-strobe">
-                  <span class="photo-strobe-body"></span>
-                  <span class="photo-reflector"></span>
-                  <span class="photo-reflector-face"></span>
-                </div>
-                <div class="photo-yoke"></div>
-                <div class="photo-stand">
-                  <span class="stand-collar collar-top"></span>
-                  <span class="stand-collar collar-mid"></span>
-                  <span class="stand-collar collar-low"></span>
-                </div>
-                <div class="photo-tripod">
-                  <span></span>
-                </div>
-              </div>
-            </div>
+    <div class="ctl">
+      <p class="lab2">Light modifier</p>
+      <div class="chips" id="mChips" role="group" aria-label="Light modifier"></div>
+      <p class="hint" id="mNote">A bare flash with its standard reflector.</p>
+    </div>
+    <div class="ctl">
+      <label for="dR">Light to subject <output id="dO" class="num">4 ft</output></label>
+      <input id="dR" type="range" min="2" max="16" step="0.25" value="4">
+      <div class="chips" id="dChips"></div>
+    </div>
+    <div class="ctl">
+      <label for="pR">Flash power <output id="pO" class="num">1/16</output></label>
+      <input id="pR" type="range" min="-7" max="0" step="0.3333333" value="-4">
+      <div class="chips" id="pChips"></div>
+      <p class="hint">Steps in thirds, the way most strobes count: 1/16 +0.3, +0.7, then 1/8.</p>
+    </div>
+    <div class="ctl">
+      <label for="bR">Subject to wall <output id="bO" class="num">4 ft</output></label>
+      <input id="bR" type="range" min="1" max="12" step="0.5" value="4">
+    </div>
+    <div class="ctl">
+      <p class="lab2">Power to get back to the reference</p>
+      <p style="margin:2px 0 0" class="num" id="match">1/16</p>
+      <p class="hint" id="matchNote">You are there.</p>
+    </div>
+  </aside>
 
-            <div class="meter-row" aria-label="Exposure meter from minus four to plus four stops">
-              <div class="meter-stack">
-                <div class="meter">
-                  <div class="meter-fill" id="meterFill"></div>
-                  <div class="meter-ticks" aria-hidden="true"></div>
-                  <div class="meter-needle" id="meterNeedle"></div>
-                  <div class="meter-midline"></div>
-                </div>
-                <div class="meter-stop-scale" aria-hidden="true">
-                  <span>-4</span>
-                  <span>-3</span>
-                  <span>-2</span>
-                  <span>-1</span>
-                  <span>0</span>
-                  <span>+1</span>
-                  <span>+2</span>
-                  <span>+3</span>
-                  <span>+4</span>
-                </div>
-              </div>
-            </div>
-          </section>
+<style>
+h2{font-size:clamp(28px,3vw,36px);margin-bottom:14px}
+.tasks{list-style:none;padding:0;margin:0}
+.tasks li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tasks .box{width:22px;height:22px;border:2px solid var(--line);border-radius:50%;margin-top:2px;display:grid;place-items:center;transition:all .2s}
+.tasks li.done .box{background:var(--ok);border-color:var(--ok)}
+.tasks li.done .box::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.tasks b{display:block;font-weight:600}.tasks span{color:var(--mute);font-size:15px}
+</style>
+  <section class="practice" aria-label="Practice">
+    <h2>Try these on the set</h2>
+    <ol class="tasks" id="tasks"></ol>
+  </section>
+</div></main>
 
-          <aside class="controls" aria-label="Flash controls">
-            <div class="control-group">
-              <div class="control-label">
-                <label for="distanceRange">Distance</label>
-                <output id="distanceValue" for="distanceRange">4.0 ft</output>
-              </div>
-              <input id="distanceRange" type="range" min="2" max="16" step="0.25" value="4" aria-describedby="distanceHint">
-              <div class="range-ticks" id="distanceHint" aria-hidden="true">
-                <span>2 ft</span>
-                <span>4 ft</span>
-                <span>8 ft</span>
-                <span>16 ft</span>
-              </div>
-              <div class="quick-set" aria-label="Distance presets">
-                <button type="button" data-distance="2">2</button>
-                <button type="button" data-distance="4" class="active">4</button>
-                <button type="button" data-distance="8">8</button>
-                <button type="button" data-distance="16">16</button>
-              </div>
-            </div>
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(20px,4vw,56px);border-top:1px solid var(--line);padding-top:clamp(20px,3vw,36px)}
+.two p:not(.hint){margin:0 0 14px}.two p b{font-weight:650}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;font-stretch:88%;text-align:right;padding:8px 6px;border-bottom:2px solid var(--ink)}th:first-child,td:first-child{text-align:left}
+@media(max-width:400px){table{font-size:13px}th,td{padding-inline:3px}}
+td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+footer{font-size:13px;color:var(--mute)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>The rule, worked out</h2>
+    <table class="num"><thead><tr><th>Distance</th><th>Light</th><th>Exposure</th><th>Power fix</th></tr></thead>
+    <tbody><tr><td>½×</td><td>×4</td><td>+2 EV</td><td>−2 stops</td></tr><tr><td>0.7×</td><td>×2</td><td>+1 EV</td><td>−1 stop</td></tr><tr><td>1.4×</td><td>½</td><td>−1 EV</td><td>+1 stop</td></tr><tr><td>2×</td><td>¼</td><td>−2 EV</td><td>+2 stops</td></tr><tr><td>4×</td><td>1/16</td><td>−4 EV</td><td>+4 stops</td></tr></tbody></table>
+    <p class="hint">For a bare flash. Easy to remember: each f-stop number (2, 2.8, 4, 5.6, 8…) is also a distance multiplier. Moving from 4 ft to 5.6 ft costs exactly one stop.</p>
+  </div>
+  <div>
+    <h2>Where the rule bends</h2>
+    <p><b>Big softboxes up close.</b> A 4 ft softbox at 2 ft is not a point of light, so moving it closer gains less than the table says. Try it above: from 4 ft to 2 ft the bare flash gains 2 stops, the 4 ft box only about 1.5.</p>
+    <p><b>Softness is size from her point of view.</b> The same box looks bigger, and lights softer, the closer it gets. Moving a softbox back makes it both darker and harder.</p>
+    <p><b>Bounced flash.</b> Distance is measured along the path the light travels, flash to ceiling to subject, not flash to subject.</p>
+    <p><b>TTL and high-speed sync.</b> TTL adjusts power for you, so distance changes feel free; the ratio to the background still changes. HSS spends power fast, so you hit full power sooner.</p>
+  </div>
+</div></section>
 
-            <div class="control-group">
-              <div class="control-label">
-                <label for="powerRange">Flash power</label>
-                <output id="powerValue" for="powerRange">1/16</output>
-              </div>
-              <input id="powerRange" type="range" min="-7" max="0" step="1" value="-4">
-              <div class="power-scale" aria-hidden="true">
-                <span>1/128</span>
-                <span>1/16</span>
-                <span>1/1</span>
-              </div>
-              <div class="power-ladder" id="powerLadder" aria-label="Flash power presets">
-                <button type="button" data-power="-7">1/128</button>
-                <button type="button" data-power="-6">1/64</button>
-                <button type="button" data-power="-5">1/32</button>
-                <button type="button" data-power="-4" class="active">1/16</button>
-                <button type="button" data-power="-3">1/8</button>
-                <button type="button" data-power="-2">1/4</button>
-                <button type="button" data-power="-1">1/2</button>
-                <button type="button" data-power="0">1/1</button>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
+<footer class="band" style="padding-top:0"><div class="wrap">©2026 Supreme AI Ventures LLC · Softbox light loss uses typical values; yours will vary by a few tenths.</div></footer>
 
-      <section class="readout-band" aria-label="Current exposure readout">
-        <div class="readout-grid">
-          <article class="readout">
-            <span>Subject light</span>
-            <strong id="relativeLight">1.00x</strong>
-            <small>relative to 4 ft at 1/16 power</small>
-          </article>
-          <article class="readout">
-            <span>Exposure shift</span>
-            <strong id="stopShift">0.0 stops</strong>
-            <small id="exposureTone">same as reference</small>
-          </article>
-          <article class="readout">
-            <span>Meter aperture</span>
-            <strong id="apertureValue">f/5.6</strong>
-            <small>same ISO and shutter speed</small>
-          </article>
-          <article class="readout">
-            <span>Power to match reference</span>
-            <strong id="matchPower">1/16</strong>
-            <small id="matchPowerNote">at the selected distance</small>
-          </article>
-        </div>
-      </section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['1','1.4','2','2.8','4','5.6','8','11','16','22','32','45','64'];
+const PW={'-7':'1/128','-6':'1/64','-5':'1/32','-4':'1/16','-3':'1/8','-2':'1/4','-1':'1/2','0':'1/1'};
+// size: lit face in ft (bare ~7" reflector); loss: stops eaten vs bare (typical)
+const MOD=[{k:'bare',n:'Bare',size:.6,loss:0,note:'A bare flash with its standard reflector.'},
+ {k:'box2',n:'2 ft box',ncm:'60 cm box',size:2,loss:1,note:'A 2 ft softbox. Costs about 1 stop of light.'},
+ {k:'box4',n:'4 ft box',ncm:'120 cm box',size:4,loss:1.3,note:'A 4 ft softbox. Costs about 1⅓ stops of light.'}];
+const SX=81, PPF=4.05; // subject x (% of frame) and % of frame per foot
+const D0=4,B0FT=4;      // the photo as shot: bare flash, 4 ft, wall 4 ft behind her
+let ref={d:4,p:-4,m:0}, metric=false, mi=0, done=[];
+try{const s=JSON.parse(localStorage.getItem('fdl')||'null');if(s){ref={m:0,...(s.ref||ref)};metric=!!s.metric;mi=s.m|0;done=s.done||[];$('dR').value=s.d;$('pR').value=s.p;$('bR').value=s.b}}catch(e){}
 
-      <section class="law-band" aria-labelledby="law-title">
-        <div class="law-heading">
-          <p class="eyebrow">Distance ratio</p>
-          <h2 id="law-title">Every doubling costs two stops.</h2>
-        </div>
-        <div class="law-grid">
-          <article>
-            <span>Distance x2</span>
-            <strong>1/4 light</strong>
-            <small>add x4 power, or +2 stops</small>
-          </article>
-          <article>
-            <span>Distance x4</span>
-            <strong>1/16 light</strong>
-            <small>add x16 power, or +4 stops</small>
-          </article>
-          <article>
-            <span>Distance x0.5</span>
-            <strong>x4 light</strong>
-            <small>reduce power by two stops</small>
-          </article>
-        </div>
-      </section>
+// Light from a uniform disc of radius R (ft) at distance x on its axis; tends to 1/x² far away.
+const irr=(x,R)=>R<.4?1/(x*x):2*(1-x/Math.hypot(x,R))/(R*R);
+const lightAt=(x,m)=>irr(x,MOD[m].size/2)*2**-MOD[m].loss;
+const thirds=v=>Math.round(v*3)/3;
+const ev=v=>(Math.abs(v)<.05?'±0.0':(v>0?'+':'−')+Math.abs(v).toFixed(1))+' EV';
+function power(p){p=thirds(p);let w=Math.floor(p+1e-6),t=Math.round((p-w)*3);return PW[w]+(t?` +${(t/3).toFixed(1)}`:'')}
+const dist=ft=>metric?`${(ft*.3048).toFixed(ft<4?2:1)} m`:`${+ft.toFixed(2)} ft`;
+const mname=m=>metric&&MOD[m].ncm?MOD[m].ncm:MOD[m].n;
+function mult(x){if(Math.abs(x-1)<.02)return'same';if(x>1)return`×${+x.toFixed(x<10?2:1)}`;return`1/${+(1/x).toFixed(1/x<10?2:0)} as much`}
 
-      <footer class="site-footer">
-        ©2026 SUPREME AI VENTURES LLC
-      </footer>
-    </main>
+$('dChips').innerHTML=[2,2.8,4,5.6,8,11,16].map(d=>`<button data-d="${d}" class="num">${d}</button>`).join('');
+$('pChips').innerHTML=[-7,-6,-5,-4,-3,-2,-1,0].map(p=>`<button data-p="${p}" class="num">${PW[p]}</button>`).join('');
+const drawMChips=()=>{$('mChips').innerHTML=MOD.map((m,i)=>`<button data-m="${i}">${mname(i)}</button>`).join('')};
+$('dChips').onclick=e=>{const b=e.target.closest('button');if(b){$('dR').value=b.dataset.d;up();say()}};
+$('pChips').onclick=e=>{const b=e.target.closest('button');if(b){$('pR').value=b.dataset.p;up();say()}};
+$('mChips').onclick=e=>{const b=e.target.closest('button');if(b){mi=+b.dataset.m;up();say()}};
 
-    <script src="app.js"></script>
-  </body>
+const TASKS=[
+ ['Same picture, new distance','Move the light to 8 ft and get back to f/5.6 using power only.',s=>Math.abs(s.d-8)<.01&&Math.abs(s.S)<.17&&s.def],
+ ['Black background','Make the wall at least 3 stops darker than her while the meter still reads f/5.6.',s=>s.B<=-3&&Math.abs(s.S)<.17&&s.def],
+ ['Even light, front to back','Get the wall within 1 stop of her. How far back does the light have to go?',s=>s.B>=-1],
+ ['Soft light costs light','Put the 4 ft box on at 4 ft. Watch the shadow soften, then win back f/5.6 with power.',s=>s.m===2&&Math.abs(s.d-4)<.01&&Math.abs(s.S)<.17&&s.def],
+ ['Your own reference','Pick any setup you like, press Hold as reference, then move the light and fix it with power.',s=>!s.def&&Math.abs(s.d-s.ref.d)>.4&&Math.abs(s.S)<.17]];
+$('tasks').innerHTML=TASKS.map((t,i)=>`<li id="t${i}"><div class="box"></div><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('');
+
+// ---- per-pixel exposure on a canvas, using a cut-out mask of her ----
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+let px=null; // {W,H,lin,mask,maskN,out}
+const dec=new Float32Array(256).map((_,i)=>{const c=i/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
+const ENC=new Uint8ClampedArray(4097).map((_,i)=>{const l=i/4096;return Math.round(255*(l<=.0031308?12.92*l:1.055*l**(1/2.4)-.055))});
+function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+Promise.all([loadImg('assets/studio.jpg'),loadImg('assets/subject-mask.png')]).then(([im,mk])=>{
+  const W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(im,0,0,W,H);const a=g.getImageData(0,0,W,H).data;
+  g.clearRect(0,0,W,H);g.drawImage(mk,0,0,W,H);const b=g.getImageData(0,0,W,H).data;
+  const N=W*H,lin=new Float32Array(N*3),mask=new Float32Array(N);let maskN=0;
+  for(let i=0;i<N;i++){lin[i*3]=dec[a[i*4]];lin[i*3+1]=dec[a[i*4+1]];lin[i*3+2]=dec[a[i*4+2]];mask[i]=b[i*4]/255;maskN+=mask[i]>.5}
+  cv.width=W;cv.height=H;px={W,H,lin,mask,maskN,out:cx.createImageData(W,H)};
+  cv.hidden=false;$('photo').hidden=true;up();
+}).catch(()=>{});
+function paint(gs,gw){
+  if(!px)return 0;const{W,H,lin,mask,out}=px,o=out.data;let clip=0;
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
+    const m=mask[i],g=m*gs+(1-m)*gw,r=lin[i*3]*g,gg=lin[i*3+1]*g,bb=lin[i*3+2]*g,j=i*4;
+    if((r>.985||gg>.985||bb>.985)&&m>.5){clip++;if((x+y)%18<7){o[j]=o[j+1]=o[j+2]=24;o[j+3]=255;continue}}
+    o[j]=ENC[r>=1?4096:(r*4096)|0];o[j+1]=ENC[gg>=1?4096:(gg*4096)|0];o[j+2]=ENC[bb>=1?4096:(bb*4096)|0];o[j+3]=255}
+  cx.putImageData(out,0,0);return clip/px.maskN}
+
+// ---- the light on its stand, drawn to the modifier's real size (28 units per foot) ----
+function rig(m){
+  const sz=MOD[m].size;let head,fx;
+  if(m===0){head='<path d="M48 18l16-8v28l-16-8z" fill="#2a2a2a"/><path d="M63 11v26" stroke="#f4f1ea" stroke-width="3"/>';fx=63}
+  else{const h=sz*28,dp=sz*12,f=48+dp;head=`<path d="M48 18L${f} ${24-h/2}V${24+h/2}L48 30z" fill="#202020"/><path d="M${f} ${24-h/2}v${h}" stroke="#f4f1ea" stroke-width="4"/>`;fx=f+1}
+  const W=fx+5;
+  return{W,fx,svg:`<path d="M33 30v150" stroke="#0d0d0d" stroke-width="3.2"/><path d="M33 176l-26 22M33 176l26 22M33 176v22" stroke="#0d0d0d" stroke-width="3" stroke-linecap="round"/>
+  <rect x="29.5" y="70" width="7" height="7" rx="1.5" fill="#1a1a1a"/><rect x="29.5" y="120" width="7" height="7" rx="1.5" fill="#1a1a1a"/>
+  <rect x="14" y="13" width="34" height="22" rx="3" fill="#161616"/><path d="M30 35l3 9 3-9" fill="#1a1a1a"/>${head}`}}
+
+// ---- the test sphere: an area light gives a wide, soft terminator and a blurred cast shadow ----
+const bc=$('ball'),bx=bc.getContext('2d');
+function ball(angDeg){
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=bc.clientWidth,H=bc.clientHeight;if(!W)return;
+  bc.width=W*dpr;bc.height=H*dpr;bx.setTransform(dpr,0,0,dpr,0,0);
+  const fg=getComputedStyle(document.body).color,r=Math.min(38,H*.36),cx0=W*.42,cy0=H*.48;
+  const s=Math.max(.04,Math.sin(angDeg*Math.PI/360)),L=[-.96,-.18,.2],n=Math.hypot(...L);L.forEach((v,i)=>L[i]=v/n);
+  // cast shadow on the floor, penumbra grows with the light's angular size
+  bx.save();bx.filter=`blur(${(1+angDeg*.32).toFixed(1)}px)`;bx.fillStyle='rgba(0,0,0,.55)';
+  bx.beginPath();bx.ellipse(cx0+r*1.25,cy0+r*.95,r*1.15,r*.24,0,0,7);bx.fill();bx.restore();
+  const img=bx.createImageData(Math.ceil(2*r*dpr),Math.ceil(2*r*dpr)),D=img.width,d=img.data;
+  for(let yy=0;yy<D;yy++)for(let xx=0;xx<D;xx++){
+    const nx=(xx/D)*2-1,ny=(yy/D)*2-1,q=nx*nx+ny*ny,j=(yy*D+xx)*4;if(q>1){d[j+3]=0;continue}
+    const nz=Math.sqrt(1-q),c=nx*L[0]+ny*L[1]+nz*L[2];
+    const e=c>s?c:c<-s?0:(c+s)*(c+s)/(4*s), v=Math.round(255*Math.min(1,.03+.97*e)**(1/2.2));
+    d[j]=d[j+1]=d[j+2]=v;d[j+3]=255*Math.min(1,(1-Math.sqrt(q))*D*.5)}
+  const t=document.createElement('canvas');t.width=t.height=D;t.getContext('2d').putImageData(img,0,0);
+  bx.drawImage(t,cx0-r,cy0-r,2*r,2*r);
+  bx.strokeStyle=fg;bx.globalAlpha=.25;bx.beginPath();bx.moveTo(0,cy0+r*.95);bx.lineTo(W,cy0+r*.95);bx.stroke();bx.globalAlpha=1}
+
+let st,raf=0;
+function up(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+function render(){
+  const d=+$('dR').value,p=thirds(+$('pR').value),b=+$('bR').value,m=mi;
+  const S=(p-ref.p)+Math.log2(lightAt(d,m)/lightAt(ref.d,ref.m)); // subject vs reference, stops
+  const B=Math.log2(lightAt(d+b,m)/lightAt(d,m));                  // wall vs subject
+  const B0=Math.log2(lightAt(D0+B0FT,0)/lightAt(D0,0));
+  const ang=2*Math.atan(MOD[m].size/2/d)*180/Math.PI;
+  const def=ref.d===4&&ref.p===-4&&ref.m===0;
+  st={d,p,b,m,S,B,ang,ref,def};
+  // meter: f/5.6 is aperture stop 5 from f/1
+  const A=5+S;let w=Math.floor(A+1e-6),t=Math.round((A-w)*10);if(t===10){w++;t=0}
+  const off=w<0||w>12;
+  $('fBig').textContent=w<0?'Under':w>12?'Over':'f/'+F[w];$('fTenth').textContent=off||!t?'':'.'+t;
+  $('sStops').textContent=ev(S);$('sMul').textContent=mult(2**S);$('bStops').textContent=ev(B);
+  $('exifF').textContent=off?'off the meter':`meter says f/${F[w]}${t?` +0.${t}`:''}`;
+  st.read=off?'off the meter':`f/${F[w]}${t?` and ${t} tenths`:''}`;
+  const pos=v=>Math.max(0,Math.min(100,50+v*12.5));
+  $('mS').style.left=pos(S)+'%';$('mB').style.left=pos(S+B)+'%';
+  $('mB').querySelector('span').style.visibility=Math.abs(pos(S)-pos(S+B))<9?'hidden':'visible';
+  // picture: her gets 2^S, the wall gets its own falloff relative to the photo as shot
+  const clip=paint(2**S,2**(S+B-B0));
+  const warn=px?clip>.004:S>1.6;$('tagW').hidden=!warn;
+  // light on its stand
+  const R=rig(m),rg=$('rig');rg.setAttribute('viewBox',`0 -56 ${R.W} 256`);rg.innerHTML=R.svg;
+  const fr=$('frame').getBoundingClientRect(),rw=fr.height*.82*R.W/256,head=SX-4-d*PPF;
+  rg.style.left=`calc(${head}% - ${(R.fx/R.W*rw).toFixed(1)}px)`;
+  const half=m?MOD[m].size*14/256*82:4,endHalf=Math.max(15,half+7),bm=$('beam');
+  bm.style.left=head+'%';bm.style.width=(SX-4-head+3)+'%';bm.style.opacity=Math.max(.15,Math.min(.85,.55+(p+4)*.1-MOD[m].loss*.12)).toFixed(2);
+  bm.style.clipPath=`polygon(0 ${50-half/44*100}%,100% ${50-endHalf/44*100}%,100% ${50+endHalf/44*100}%,0 ${50+half/44*100}%)`;
+  $('tagD').textContent=dist(d);$('tagP').textContent=power(p)+(m?` · ${mname(m)}`:'');
+  // softness
+  const soft=ang<9?'Hard':ang<24?'Medium':'Soft';$('soft').textContent=soft;st.soft=soft;
+  $('ang').textContent=`light spans ${Math.round(ang)}° from her seat`;ball(ang);
+  // controls
+  $('dO').textContent=dist(d);$('pO').textContent=power(p);$('bO').textContent=dist(b);
+  $('pR').setAttribute('aria-valuetext',power(p));$('dR').setAttribute('aria-valuetext',dist(d));$('bR').setAttribute('aria-valuetext',dist(b));
+  document.querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.d===d));
+  document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.p===p));
+  document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.m===m));
+  $('mNote').textContent=MOD[m].note;
+  $('refTxt').textContent=`Ref ${dist(ref.d)} · ${power(ref.p)} · ${mname(ref.m).toLowerCase()}`;
+  const need=thirds(ref.p+Math.log2(lightAt(ref.d,ref.m)/lightAt(d,m)));
+  if(need>1e-6){$('match').textContent=`Full power is ${need.toFixed(1)} stops short`;$('matchNote').textContent='Raise ISO, open the aperture, or bring the light closer.'}
+  else if(need<-7-1e-6){$('match').textContent='Below 1/128';$('matchNote').textContent='Stop down, lower ISO, or add an ND gel.'}
+  else{$('match').textContent=power(need);const k=need-p;$('matchNote').textContent=Math.abs(k)<.05?'You are there.':`${k>0?'Up':'Down'} ${Math.abs(k).toFixed(1)} stops from where the dial is now.`}
+  TASKS.forEach((tk,i)=>{if(!done.includes(i)&&tk[2](st))done.push(i);$('t'+i).classList.toggle('done',done.includes(i))});
+  drawPlan();
+  try{localStorage.setItem('fdl',JSON.stringify({ref,metric,d,p,b,m,done}))}catch(e){}
+}
+function say(){if(st)$('sr').textContent=`Meter ${st.read}. Wall ${ev(st.B)}. Shadow edge ${st.soft}.`}
+
+const plan=$('plan');
+function drawPlan(){
+  if(!st)return;
+  const W=plan.clientWidth,H=plan.clientHeight,max=30,mg=18,k=(W-2*mg)/max,x=f=>mg+f*k,y=H/2-6;
+  const L=x(30-st.b-st.d-2),Sx=x(30-st.b-2),Wx=x(28),fh=Math.max(14,MOD[st.m].size*k);
+  let tk='';for(let f=0;f<=max;f++){const X=x(f);tk+=`<line x1="${X}" x2="${X}" y1="${H-14}" y2="${H-(f%2?18:22)}" stroke="var(--line)"/>`}
+  const sm=W<520;
+  plan.innerHTML=`<defs><radialGradient id="g" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff6dc" stop-opacity=".9"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient></defs>
+  ${tk}<line x1="${mg}" x2="${W-mg}" y1="${H-14}" y2="${H-14}" stroke="var(--line)"/>
+  <path d="M${L} ${y-fh/2} L${Wx} ${y-54} L${Wx} ${y+54} L${L} ${y+fh/2}Z" fill="url(#g)" opacity="${(.5+(st.p+4)*.08).toFixed(2)}"/>
+  <rect x="${Wx}" y="8" width="7" height="${H-28}" fill="var(--mute)"/>
+  ${sm?'':`<text x="${Wx-6}" y="20" text-anchor="end" font-size="12" fill="var(--mute)">wall</text>`}
+  <circle cx="${Sx}" cy="${y}" r="11" fill="var(--ink)"/><text x="${Sx}" y="${y-18}" text-anchor="middle" font-size="12" fill="var(--ink)">her</text>
+  <path d="M${L-16} ${y-8}h10l6 ${-fh/2+8}v${fh-16}l-6 ${fh/2-8}h-10z" fill="var(--red)"/><rect x="${L-1}" y="${y-fh/2}" width="3" height="${fh}" fill="var(--red)"/>
+  <line x1="${L+6}" x2="${Sx-13}" y1="${y+30}" y2="${y+30}" stroke="var(--ink)" stroke-dasharray="3 3"/>
+  <text x="${(L+Sx)/2}" y="${y+44}" text-anchor="middle" font-size="12" font-family="Chivo Mono,monospace" fill="var(--ink)">${dist(st.d)}</text>
+  <line x1="${Sx+13}" x2="${Wx}" y1="${y+30}" y2="${y+30}" stroke="var(--mute)" stroke-dasharray="3 3"/>
+  ${!sm||(W>=360&&st.b>=2.5)?`<text x="${(Sx+Wx)/2}" y="${y+44}" text-anchor="middle" font-size="12" font-family="Chivo Mono,monospace" fill="var(--mute)">${dist(st.b)}</text>`:''}`;
+}
+const ro=new ResizeObserver(()=>up());ro.observe(plan);ro.observe($('frame'));
+
+['dR','pR','bR'].forEach(id=>{$(id).addEventListener('input',up);$(id).addEventListener('change',say)});
+$('holdBtn').onclick=()=>{ref={d:st.d,p:st.p,m:st.m};up();$('sr').textContent='Reference held.'};
+$('resetBtn').onclick=()=>{ref={d:4,p:-4,m:0};mi=0;$('dR').value=4;$('pR').value=-4;$('bR').value=4;up()};
+const setU=m=>{metric=m;$('uFt').setAttribute('aria-pressed',!m);$('uM').setAttribute('aria-pressed',m);drawMChips();up()};
+$('uFt').onclick=()=>setU(false);$('uM').onclick=()=>setU(true);
+setU(metric);
+}
+</script>
+</body>
 </html>
