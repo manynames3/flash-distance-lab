@@ -14,28 +14,14 @@ That means distance changes are dramatic. Moving a flash from 4 ft to 8 ft does 
 
 ## What it teaches
 
-- How flash-to-subject distance changes exposure
-- Why doubling distance costs two stops of light
-- How flash power fractions relate to stop changes
-- How to compensate distance changes by adjusting power
-- How a light meter-style stop scale maps brightness changes from `-4` to `+4`
+- How flash-to-subject distance changes exposure, shown on the photo pixel by pixel
+- Why doubling distance costs two stops, read on a handheld-meter style display (f/8 +0.3)
+- How power in third stops compensates for a distance change, from a reference you choose
+- How the wall behind the subject falls off as the light moves (dark backgrounds vs even light)
+- Why softboxes trade light for softness, and why big boxes up close bend the inverse-square rule
+- Where highlights clip, with camera-style stripes on the subject only
 
-## How to use it
-
-Move the distance slider to reposition the strobe relative to the subject. The visual scene updates with the light and stand moving across the studio, while the readouts show the exact exposure change.
-
-Change the flash power slider or power buttons to see how adding or subtracting power offsets the distance change. For example:
-
-| Setup | Result |
-| --- | --- |
-| 4 ft at 1/16 power | Reference exposure |
-| 8 ft at 1/16 power | 1/4 light, -2 stops |
-| 8 ft at 1/4 power | Same exposure as the 4 ft reference |
-| 2 ft at 1/16 power | 4x light, +2 stops |
-
-## Why it matters
-
-Flash exposure is controlled by distance and power together. Once you understand that relationship, lighting choices become more predictable: move the light for softness and shape, then adjust power to restore the exposure you want.
+The page is one static `index.html`. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately.
 
 ## Cloudflare Pages
 
