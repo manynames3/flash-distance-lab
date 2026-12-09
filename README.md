@@ -25,11 +25,8 @@ The page is one static `index.html`. `assets/subject-mask.png` is a cut-out mask
 
 ## Cloudflare Pages
 
-Use Cloudflare Pages Git integration with these settings:
+The `flash-distance-lab` Pages project is a direct-upload project, so pushing to `main` does not deploy by itself. Deploy the repo root with:
 
-- Production branch: `main`
-- Framework preset: `None`
-- Build command: `exit 0`
-- Build output directory: `.`
-
-Cloudflare Pages will deploy the static files from the repository root and rebuild automatically on pushes to `main`.
+```sh
+npx wrangler pages deploy . --project-name flash-distance-lab --branch main
+```
