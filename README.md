@@ -1,10 +1,17 @@
 # Flash Distance Lab
 
-Flash Distance Lab is an interactive education site for learning how flash exposure changes as the light moves closer to or farther from a portrait subject.
+[Open the lab](https://flash-distance-lab.pages.dev) to see how moving a flash changes a portrait. Watch the meter, the highlights on the face and the brightness of the wall behind it.
 
-Live site: [https://flash-distance-lab.pages.dev](https://flash-distance-lab.pages.dev)
+## Try it in one minute
 
-The simulator is built around the inverse-square law:
+1. Choose a bare flash and set a reference exposure at 4 ft.
+2. Move the flash to 8 ft without changing power. The subject loses two stops.
+3. Add two stops of power, if you have the headroom. Compare the wall with the original exposure. It gets brighter relative to the subject because the extra distance to the wall now matters less.
+4. Repeat with a large softbox up close. Look for the point where the meter starts to depart from the simple prediction below.
+
+## Why the meter changes
+
+For an ideal point source, the light reaching the subject follows the inverse-square law.
 
 ```text
 subject light = flash power / distance^2
@@ -20,6 +27,10 @@ That means distance changes are dramatic. Moving a flash from 4 ft to 8 ft does 
 - How the wall behind the subject falls off as the light moves (dark backgrounds vs even light)
 - Why softboxes trade light for softness, and why big boxes up close bend the inverse-square rule
 - Where highlights clip, with camera-style stripes on the subject only
+
+## Run locally
+
+From the repository root, run `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). No build step is required.
 
 The page is one static `index.html`. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately.
 
