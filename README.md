@@ -40,7 +40,15 @@ That means distance changes are dramatic. Moving a flash from 4 ft to 8 ft does 
 
 From the repository root, run `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). No build step is required.
 
-Each lab is one static `index.html`. They share `lab.css` and `lab.js`, and `node test.mjs` checks the exposure and lens sums. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately. The lens lab draws `subject-cutout.webp` over a street rendered in Blender by `tools/plates.py`, with every piece at a real distance behind her, and needs WebGL 2.
+## Practice and sharing
+
+Each challenge asks for a guess first, then sets the task, then explains the answer. A challenge only ticks off after a guess. The current one stays under the photo while you use the controls.
+
+**Share** copies a link to the exact setup on screen, for example `/#d=8&p=-4&b=4&m=0&rd=4&rp=-4&rm=0`. A link that is incomplete or out of range is ignored. Progress and settings stay in the visitor's own browser.
+
+## How it is built
+
+Each lab is one static `index.html`. They share `lab.css` and `lab.js`, and `node test.mjs` checks the exposure and lens sums and the setup links. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately. The lens lab draws `subject-cutout.webp` over a street rendered in Blender by `tools/plates.py`, with every piece at a real distance behind her, and needs WebGL 2.
 
 ## Cloudflare Pages
 

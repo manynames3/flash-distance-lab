@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flash Distance Lab</title>
 <meta name="claude:search" content="An interactive flash exposure simulator that teaches the inverse-square law to learning photographers. Move a strobe closer or farther from a seated portrait subject, switch between a bare flash and softboxes, change power in third stops, and watch the photo expose pixel by pixel, a handheld-meter style readout, a test sphere showing shadow softness and a top-down floor plan. Includes background falloff, highlight clipping stripes, a hold-as-reference button and practice challenges.">
+<meta name="description" content="Move a flash closer or further from a portrait and watch her exposure, the wall behind her, the shadows and the meter change. Doubling the distance leaves a quarter of the light.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://flash-distance-lab.pages.dev/">
+<meta property="og:title" content="Twice the distance, a quarter of the light"><meta property="og:description" content="Move a flash and watch a portrait, the wall behind her and your meter change.">
+<meta property="og:image" content="https://flash-distance-lab.pages.dev/assets/share-distance.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A flash on a stand lighting a seated woman against a grey wall">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.png" sizes="180x180"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Chivo+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lab.css">
@@ -24,13 +30,14 @@
 
 <main class="band" style="padding-top:0"><div class="wrap lab">
   <section aria-label="Studio set">
-    <div class="frame" id="frame">
+    <div class="pin"><div class="frame" id="frame">
       <img id="photo" src="assets/studio.jpg" alt="A woman seated on a stool against a grey studio backdrop, lit from the left by a strobe on a stand.">
       <canvas id="cv" role="img" aria-label="The studio photo as exposed by the current light setup" hidden></canvas>
       <div class="beam" id="beam" aria-hidden="true"></div>
       <svg class="rig" id="rig" aria-hidden="true"></svg>
       <div class="tag"><span id="tagD" class="num">4 ft</span><span id="tagP" class="num">1/16</span><span id="tagW" class="warn" hidden>Highlights clipping</span></div>
     </div>
+    <p class="live num" id="live" aria-hidden="true"></p><p class="goal" id="goal" aria-live="polite"></p></div>
     <div class="exif num"><span>ISO 100</span><span>1/200 s</span><span>85 mm</span><span id="exifF">meter says f/5.6</span></div>
     <div class="under">
       <div>
@@ -58,11 +65,11 @@
         <div class="mark" id="mB"><i></i><span style="color:#c4ccbd">wall</span></div>
         <div class="mark" id="mS"><i></i><span style="color:#ff8a80">her</span></div>
       </div>
-      <div class="hold"><button class="primary" id="holdBtn">Hold as reference</button><button id="resetBtn">Reset</button></div>
+      <div class="hold"><button class="primary" id="holdBtn">Hold as reference</button><button id="resetBtn">Reset</button><button id="shareBtn">Share</button></div>
       <p id="sr" class="sr" aria-live="polite"></p>
     </div>
 
-    <div class="ctl">
+    <div class="ctl" id="controls">
       <p class="lab2">Light modifier</p>
       <div class="chips" id="mChips" role="group" aria-label="Light modifier"></div>
       <p class="hint" id="mNote">A bare flash with its standard reflector.</p>
@@ -125,6 +132,8 @@ const SX=81, PPF=4.05; // subject x (% of frame) and % of frame per foot
 const D0=4,B0FT=4;      // the photo as shot: bare flash, 4 ft, wall 4 ft behind her
 let ref={d:4,p:-4,m:0}, metric=false, mi=0, done=[];
 try{const s=JSON.parse(localStorage.getItem('fdl')||'null');if(s){ref={m:0,...(s.ref||ref)};metric=!!s.metric;mi=s.m|0;done=s.done||[];$('dR').value=s.d;$('pR').value=s.p;$('bR').value=s.b}}catch(e){}
+{const l=takeLink({d:[2,16],p:[-7,0],b:[1,12],m:[0,2],rd:[2,16],rp:[-7,0],rm:[0,2]});
+  if(l){$('dR').value=l.d;$('pR').value=l.p;$('bR').value=l.b;mi=Math.round(l.m);ref={d:l.rd,p:thirds(l.rp),m:Math.round(l.rm)}}}
 
 // Light from a uniform disc of radius R (ft) at distance x on its axis; tends to 1/x² far away.
 const irr=(x,R)=>R<.4?1/(x*x):2*(1-x/Math.hypot(x,R))/(R*R);
@@ -140,13 +149,24 @@ $('dChips').onclick=e=>{const b=e.target.closest('button');if(b){$('dR').value=b
 $('pChips').onclick=e=>{const b=e.target.closest('button');if(b){$('pR').value=b.dataset.p;up();say()}};
 $('mChips').onclick=e=>{const b=e.target.closest('button');if(b){mi=+b.dataset.m;up();say()}};
 
+const back=s=>Math.abs(s.S)<.17&&s.def; // the meter reads f/5.6 again, from the reference the lab starts with
 const TASKS=[
- ['Same picture, new distance','Move the light to 8 ft and get back to f/5.6 using power only.',s=>Math.abs(s.d-8)<.01&&Math.abs(s.S)<.17&&s.def],
- ['Black background','Make the wall at least 3 stops darker than her while the meter still reads f/5.6.',s=>s.B<=-3&&Math.abs(s.S)<.17&&s.def],
- ['Even light, front to back','Get the wall within 1 stop of her. How far back does the light have to go?',s=>s.B>=-1],
- ['Soft light costs light','Put the 4 ft box on at 4 ft. Watch the shadow soften, then win back f/5.6 with power.',s=>s.m===2&&Math.abs(s.d-4)<.01&&Math.abs(s.S)<.17&&s.def],
- ['Your own reference','Pick any setup you like, press Hold as reference, then move the light and fix it with power.',s=>!s.def&&Math.abs(s.d-s.ref.d)>.4&&Math.abs(s.S)<.17]];
-drawTasks(TASKS);
+ {name:'Same picture, new distance',ask:'The light moves from 4 ft to 8 ft (1.2 to 2.4 m). How much light does she lose?',a:['Half: 1 stop','Three quarters: 2 stops','Seven eighths: 3 stops'],r:1,
+  go:'Move the light to 8 ft (2.4 m) and get back to f/5.6 using power only.',ok:s=>Math.abs(s.d-8)<.01&&back(s),
+  why:'At twice the distance the same light spreads over four times the area, so she gets a quarter of it. Going from 1/16 to 1/4 power wins those two stops back.'},
+ {name:'Black background',ask:'You want the grey wall to go black. Where should the light go?',a:['Closer to her','Further from her','It makes no difference'],r:0,
+  go:'Make the wall at least 3 stops darker than her while the meter still reads f/5.6.',ok:s=>s.B<=-3&&back(s),
+  why:'With the light close to her, the few extra feet to the wall are a big jump in distance, so the wall falls away fast. Turn the power down to keep her at f/5.6.'},
+ {name:'Even light, front to back',ask:'The wall is 4 ft (1.2 m) behind her. How far back must the light be before the wall is within 1 stop of her?',a:['About 6 ft (1.8 m)','About 10 ft (3 m)','About 16 ft (4.9 m)'],r:1,
+  go:'Leave the wall at 4 ft (1.2 m) and move the light back until the wall is within 1 stop of her.',ok:s=>s.B>=-1&&s.b===4,
+  why:'From 10 ft, the wall is only 1.4 times as far from the light as she is, and 1.4 times the distance costs one stop. The further back the light, the less those 4 ft matter.'},
+ {name:'Soft light costs light',ask:'You swap the bare flash for a 4 ft (120 cm) box and leave it 4 ft (1.2 m) from her. What does it cost?',a:['Nothing','About 1½ stops','About 4 stops'],r:1,
+  go:'Put the big box on at 4 ft (1.2 m). Watch the shadow soften, then win back f/5.6 with power.',ok:s=>s.m===2&&Math.abs(s.d-4)<.01&&back(s),
+  why:'The fabric takes about 1⅓ stops. The edges of so big a box are also further from her than its middle, which costs a little more. You pay in power for a softer shadow.'},
+ {name:'Your own reference',ask:'Your light is where you like it, then it has to go back by half as much again, say from 4 ft to 6 ft. How much power brings the picture back?',a:['About half a stop','A little over 1 stop','About 3 stops'],r:1,
+  go:'Pick any setup you like and press Hold as reference. Then move the light and fix it with power.',ok:s=>!s.def&&Math.abs(s.d-s.ref.d)>.4&&Math.abs(s.S)<.17,
+  why:'Light falls with the square of the distance: 1.5 × 1.5 is 2.25 times less light, a little over one stop. Only the ratio counts, so it works from any starting point.'}];
+const check=practice(TASKS,'fdl-guess',done,()=>up());
 
 // ---- per-pixel exposure on a canvas, using a cut-out mask of her ----
 const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -239,7 +259,8 @@ function render(){
   if(need>1e-6){$('match').textContent=`Full power is ${need.toFixed(1)} stops short`;$('matchNote').textContent='Raise ISO, open the aperture, or bring the light closer.'}
   else if(need<-7-1e-6){$('match').textContent='Below 1/128';$('matchNote').textContent='Stop down, lower ISO, or add an ND gel.'}
   else{$('match').textContent=power(need);const k=need-p;$('matchNote').textContent=Math.abs(k)<.05?'You are there.':`${k>0?'Up':'Down'} ${Math.abs(k).toFixed(1)} stops from where the dial is now.`}
-  markTasks(TASKS,st,done);
+  check(st);
+  $('live').innerHTML=`<span>Meter ${off?$('fBig').textContent.toLowerCase():`f/${F[w]}${t?` +0.${t}`:''}`}</span><span>Wall ${ev(B)}</span>`;
   drawPlan();
   try{localStorage.setItem('fdl',JSON.stringify({ref,metric,d,p,b,m,done}))}catch(e){}
 }
@@ -271,6 +292,7 @@ $('holdBtn').onclick=()=>{ref={d:st.d,p:st.p,m:st.m};up();$('sr').textContent='R
 $('resetBtn').onclick=()=>{ref={d:4,p:-4,m:0};mi=0;$('dR').value=4;$('pR').value=-4;$('bR').value=4;up()};
 const setU=m=>{metric=m;$('uFt').setAttribute('aria-pressed',!m);$('uM').setAttribute('aria-pressed',m);drawMChips();up()};
 $('uFt').onclick=()=>setU(false);$('uM').onclick=()=>setU(true);
+shareButton(()=>({d:st.d,p:st.p,b:st.b,m:st.m,rd:ref.d,rp:ref.p,rm:ref.m}));phoneOrder();
 setU(metric);
 }
 </script>

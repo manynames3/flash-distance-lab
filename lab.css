@@ -23,7 +23,11 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--r
 
 .lab{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
 .lab>aside{grid-row:span 2}.practice{grid-column:1;margin-top:8px}
-@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}.lab>aside{grid-row:auto}}
+/* The photo stays in view while the controls scroll. */
+.lab>section:first-child{align-self:stretch}
+.pin{position:sticky;top:0;z-index:2;background:var(--bg)}.live{display:none}
+.goal{margin:0;padding:8px 2px;font-size:15px;line-height:1.4}.goal:empty{display:none}.goal b{font-weight:650}.goal a,.jump{color:inherit;text-underline-offset:3px}
+.jump{display:none}
 .frame{position:relative;aspect-ratio:1672/941;overflow:hidden;border-radius:4px;background:#000;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
 .frame>img,.frame>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .beam{position:absolute;top:8.6%;height:44%;transition:left .2s,width .2s,opacity .2s;background:linear-gradient(90deg,rgba(255,250,235,.5),rgba(255,250,235,0));mix-blend-mode:screen}
@@ -56,15 +60,15 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--r
 .mark i{position:absolute;left:-7px;top:0;width:14px;height:12px;clip-path:polygon(0 0,100% 0,50% 100%)}
 .mark span{position:absolute;left:-30px;width:60px;text-align:center;top:-16px;font-size:12px}
 #mS i{background:var(--red)}#mB i{background:#c4ccbd}
-.hold{display:flex;gap:8px;margin-top:12px}
-.hold button{flex:1;min-height:44px;border-radius:999px;border:1px solid #4a4a47;background:#2a2b2b;color:#e9e8e3;cursor:pointer}
+.hold{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hold button{flex:1 1 auto;padding:0 12px;min-height:44px;border-radius:999px;border:1px solid #4a4a47;background:#2a2b2b;color:#e9e8e3;cursor:pointer}
 .hold .primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 .ctl{margin-top:18px}
 .ctl label,.ctl .lab2{display:flex;justify-content:space-between;font-weight:600;font-stretch:88%;margin:0}
 .ctl output{font-weight:600}
 input[type=range]{width:100%;accent-color:var(--red);height:44px;margin:0}
 .chips{display:grid;gap:6px}#dChips{grid-template-columns:repeat(7,1fr)}#pChips{grid-template-columns:repeat(8,1fr)}#mChips{grid-template-columns:repeat(3,1fr);margin-top:6px}
-@media(max-width:520px){#pChips{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:520px),(min-width:761px) and (max-width:1100px){#pChips{grid-template-columns:repeat(4,1fr)}}
 .chips button{min-height:44px;padding:0 2px;font-size:13px;border:1px solid var(--line);background:none;border-radius:4px;cursor:pointer}
 #mChips button{font-family:Archivo,system-ui,sans-serif;font-size:14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -72,11 +76,14 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px;margin:0}
 
 h2{font-size:clamp(28px,3vw,36px);margin-bottom:14px}
 .tasks{list-style:none;padding:0;margin:0}
-.tasks li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.tasks .box{width:22px;height:22px;border:2px solid var(--line);border-radius:50%;margin-top:2px;display:grid;place-items:center;transition:all .2s}
+.tasks li{border-bottom:1px solid var(--line)}
+.tasks summary{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;min-height:52px;font-weight:600;cursor:pointer;list-style:none}.tasks summary::-webkit-details-marker{display:none}
+.tasks summary::after{content:"+";font-size:22px;font-weight:400;color:var(--mute);padding-right:4px}.tasks details[open]>summary::after{content:"−"}
+.tasks details>div{padding:0 0 18px 34px}.tasks p{margin:0 0 10px}.tasks p+p{color:var(--mute)}.tasks p b{color:var(--ink);font-weight:600}
+.tasks .chips{grid-template-columns:repeat(3,1fr)}.tasks .chips button{font-size:14px;line-height:1.25;padding:6px}
+.tasks .box{width:22px;height:22px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;transition:all .2s}
 .tasks li.done .box{background:var(--ok);border-color:var(--ok)}
 .tasks li.done .box::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.tasks b{display:block;font-weight:600}.tasks span{color:var(--mute);font-size:15px}
 
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(20px,4vw,56px);border-top:1px solid var(--line);padding-top:clamp(20px,3vw,36px)}
 .two p:not(.hint){margin:0 0 14px}.two p b{font-weight:650}
@@ -89,3 +96,19 @@ footer{font-size:13px;color:var(--mute)}
 .labs{display:flex;flex-wrap:wrap;gap:0 22px;margin:-14px 0 14px;font-size:15px;font-stretch:88%}
 .labs a{display:flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;border-bottom:2px solid transparent}
 .labs a:hover{color:var(--ink)}.labs a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--red)}
+
+/* Phones: photo, then controls, then the detail. The frame is capped by height too, so a short screen keeps room for a control. */
+@media(max-width:760px){
+  html{scroll-padding-top:calc(min(52vw,40svh) + 100px)}
+  .lab{display:flex;flex-direction:column;align-items:stretch;gap:0}.lab>section:first-child,.lab>aside{display:contents}
+  .pin{padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .frame{width:min(100%,71svh);margin-inline:auto;box-shadow:none}
+  .live{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;font-size:14px;margin:6px 2px 0}
+  .goal{padding-bottom:2px}.jump{display:inline-flex;align-items:center;min-height:44px}
+  .exif,.under,.parts,.lab>section>.plan,.lab>section>.cap{order:1}.exif{margin-top:22px}.parts{margin-top:22px}
+  .practice{order:2;margin-top:32px}.meter{margin-top:24px}
+  .tasks details>div{padding-left:0}
+}
+@media(max-width:400px){.tasks .chips{grid-template-columns:1fr}}
+/* A wide phone on its side: let the photo's column run as long as the controls, and move practice below both. */
+@media(min-width:761px) and (max-height:500px){.lab>section:first-child{grid-row:span 2}.practice{grid-column:1/-1}.frame{width:min(100%,107svh);margin-inline:auto}}

@@ -23,10 +23,51 @@ const FN=['1.4','1.6','1.8','2','2.2','2.5','2.8','3.2','3.5','4','4.5','5','5.6
 const ev=v=>(Math.abs(v)<.05?'±0.0':(v>0?'+':'−')+Math.abs(v).toFixed(1))+' EV';
 function power(p){p=thirds(p);let w=Math.floor(p+1e-6),t=Math.round((p-w)*3);return PW[w]+(t?` +${(t/3).toFixed(1)}`:'')}
 
+// ---- a setup in a link, after the '#'. People edit and cut links, so an incomplete or out-of-range one is ignored ----
+function readLink(hash,range){
+  const q=new URLSearchParams(hash.slice(1)),o={};
+  for(const[k,[a,b]]of Object.entries(range)){const v=parseFloat(q.get(k));if(!(v>=a&&v<=b))return null;o[k]=v}
+  return o}
+
 // ---- page helpers ----
 const $=id=>document.getElementById(id);
-const drawTasks=T=>{$('tasks').innerHTML=T.map((t,i)=>`<li id="t${i}"><div class="box"></div><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('')};
-const markTasks=(T,st,done)=>T.forEach((tk,i)=>{if(!done.includes(i)&&tk[2](st))done.push(i);$('t'+i).classList.toggle('done',done.includes(i))});
+function takeLink(range){
+  addEventListener('hashchange',()=>{if(readLink(location.hash,range))location.reload()}); // a link pasted into an open lab
+  const o=readLink(location.hash,range);
+  if(o)history.replaceState(null,'',location.pathname); // so a reload keeps later changes
+  return o}
+function shareButton(setup){
+  const b=$('shareBtn');
+  b.onclick=async()=>{
+    const q=Object.entries(setup()).map(([k,v])=>[k,+(+v).toFixed(3)]),url=location.origin+location.pathname+'#'+new URLSearchParams(q);
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:document.title,url}).catch(()=>{});
+    try{await navigator.clipboard.writeText(url);b.textContent=$('sr').textContent='Link copied';setTimeout(()=>{b.textContent='Share'},2000)}
+    catch(e){prompt('Copy this link',url)}}}
+// On phones the controls come straight after the photo. The meter is moved, not reordered in CSS, so the tab order matches.
+function phoneOrder(){
+  const m=matchMedia('(max-width:760px)'),a=document.querySelector('.lab>aside'),put=()=>a[m.matches?'append':'prepend'](a.querySelector('.meter'));
+  m.addEventListener('change',put);put()}
+
+// Practice: guess, try it on the set, then see why. T: {name,ask,a:[choices],r:right one,go:what to do,ok:solved?,why}.
+// Returns the check that the page runs on every change; it adds to done, which the page saves.
+function practice(T,key,done,up){
+  let g={},fresh=-1;try{g=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
+  const box=$('tasks'),said=i=>T[i].a[g[i]],open=i=>$('t'+i).firstChild;
+  box.innerHTML=T.map((t,i)=>`<li id="t${i}"><details name="practice"><summary><i class="box"></i><span>${t.name}<span class="sr"></span></span></summary><div></div></details></li>`).join('');
+  const show=i=>{const t=T[i],fin=done.includes(i),mine=said(i);
+    $('t'+i).classList.toggle('done',fin);$('t'+i).querySelector('.sr').textContent=fin?', done':'';
+    open(i).lastChild.innerHTML=`<p>${t.ask}</p>`+(fin?`<p><b>${!mine?t.a[t.r]+'.':g[i]===t.r?`You said “${mine}”. Right.`:`You said “${mine}”. It is “${t.a[t.r]}”.`}</b> ${t.why}</p>`
+      :mine?`<p><b>You said “${mine}”. Now find out.</b> ${t.go}</p><a class="jump" href="#controls">Go to the controls</a>`
+      :`<div class="chips">${t.a.map((c,j)=>`<button data-i="${i}" data-j="${j}">${c}</button>`).join('')}</div>`)};
+  // The open challenge is repeated under the photo, so it can be read from the controls.
+  const goal=()=>{const i=T.findIndex((_,k)=>open(k).open),h=i<0?'':fresh===i?`<b>Solved.</b> <a href="#t${i}">See why</a>`:said(i)&&!done.includes(i)?`<b>Try it:</b> ${T[i].go}`:'';
+    if($('goal').innerHTML!==h)$('goal').innerHTML=h};
+  T.forEach((_,i)=>show(i));const first=T.findIndex((_,i)=>!done.includes(i));if(first>=0)open(first).open=true;goal();
+  box.addEventListener('toggle',goal,true);
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;g[i]=+b.dataset.j;
+    try{localStorage.setItem(key,JSON.stringify(g))}catch(e){}
+    show(i);open(i).firstChild.focus({preventScroll:true});goal();up()};
+  return st=>T.forEach((t,i)=>{if(done.includes(i)||!said(i)||!t.ok(st))return;done.push(i);fresh=i;show(i);T.forEach((_,k)=>{open(k).open=k===i});goal()})}
 
 // The studio photo as linear light, with the cut-out mask that separates her from the wall
 const dec=new Float32Array(256).map((_,i)=>{const c=i/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
