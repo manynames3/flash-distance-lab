@@ -18,6 +18,8 @@
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#e9e8e3;text-align:center;margin:0}
 .grid[hidden],.nogl[hidden]{display:none}
 #kChips{grid-template-columns:repeat(2,1fr);margin-top:6px}#fChips{grid-template-columns:repeat(6,1fr)}#xChips{grid-template-columns:repeat(3,1fr);margin-top:6px}
+#fChips .far{color:var(--mute);border-style:dashed}
+.back{margin-top:8px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;background:none;cursor:pointer}
 #kChips button,#xChips button{font-size:14px;line-height:1.2}
 .hold button[aria-pressed=true]{background:#e9e8e3;color:#1e1f1f}
 td:nth-child(n+2){white-space:normal}
@@ -25,7 +27,7 @@ td:nth-child(n+2){white-space:normal}
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
-  <nav class="labs" aria-label="Labs"><a href="../">Flash distance</a><a href="../room-light/">Room light</a><a href="./" aria-current="page">Lens</a></nav>
+  <nav class="labs" aria-label="Labs"><a href="../">Flash distance</a><a href="../room-light/">Flash + room</a><a href="./" aria-current="page">Lens</a></nav>
   <div class="top">
     <div>
       <h1>Step back and the background grows.</h1>
@@ -69,6 +71,7 @@ td:nth-child(n+2){white-space:normal}
       <input id="fR" type="range" min="4.585" max="7.645" step="0.02">
       <div class="chips" id="fChips"></div>
       <p class="hint" id="fNote"></p>
+      <button class="back" id="backBtn" hidden></button>
     </div>
     <div class="ctl">
       <label for="dR">Camera to her <output id="dO" class="num"></output></label>
@@ -118,7 +121,7 @@ const FMIN=24,FMAX=200,DMIN=1.3,DMAX=11,HALF=1.085,TIGHT=.434; // HALF: a half-l
 const START={f:50,d:distFor(.05,HALF),a:6,k:true,x:0};
 // Take over a saved or linked setup, if the lens and distance are ones this lab can show.
 const use=o=>{if(!(o.f>=FMIN&&o.f<=FMAX&&o.d>=DMIN&&o.d<=DMAX&&FN[o.a]&&frameH(o.f/1000,o.d)>TIGHT-.01))return false;s={f:o.f,d:o.d,a:o.a,k:!!o.k,x:Math.sign(o.x)||0};anchor={f:s.f,d:s.d};grid=!!o.grid;return true};
-let s={...START},anchor={f:s.f,d:s.d},metric=false,grid=false,done=[],note='',st,raf=0;
+let s={...START},anchor={f:s.f,d:s.d},metric=false,grid=false,done=[],note='',want=0,st,raf=0; // want: a zoom that is too tight from here
 try{metric=!!JSON.parse(localStorage.getItem('fdl')||'{}').metric;
   const o=JSON.parse(localStorage.getItem('fdl-lens')||'null');
   if(o&&use(o)){metric=!!o.metric;done=o.done||[]}}catch(e){}
@@ -148,11 +151,12 @@ const len=m=>metric?(m<1?`${(m*100).toFixed(m<.1?1:0)} cm`:`${m.toFixed(m<10?1:0
 // ---- moving the camera and the lens; both sliders run in powers of two, so a step feels even along the whole range ----
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function setLens(f){
-  note='';f=clamp(f,FMIN,FMAX);
+  note='';want=0;f=clamp(f,FMIN,FMAX);
   if(s.k){const h=frameH(s.f/1000,s.d),d=distFor(f/1000,h);s.d=clamp(d,DMIN,DMAX);s.f=s.d===d?f:focalFor(s.d,h)*1000;if(s.d!==d)note='That is as far as you can walk on this street.'}
-  else{const most=focalFor(s.d,TIGHT)*1000;s.f=Math.min(f,most);if(f>most)note='That is as tight as this photo of her goes.'}}
+  else{const most=focalFor(s.d,TIGHT)*1000;s.f=Math.min(f,most);if(f>most+.5){want=f;note=`From here, ${Math.round(most)} mm is as close as this photo of her stays sharp.`}}}
+const backTo=f=>Math.ceil(distFor(f/1000,TIGHT)*10)/10;
 function setDist(d){
-  note='';d=clamp(d,DMIN,DMAX);
+  note='';want=0;d=clamp(d,DMIN,DMAX);
   if(s.k){const h=frameH(s.f/1000,s.d),f=focalFor(d,h)*1000;s.f=clamp(f,FMIN,FMAX);s.d=s.f===f?d:distFor(s.f/1000,h);if(s.f!==f)note=`This lab's lenses stop at ${Math.round(s.f)} mm.`}
   else{const least=distFor(s.f/1000,TIGHT);s.d=Math.max(d,least);if(d<least)note='That is as tight as this photo of her goes.'}
   anchor={f:s.f,d:s.d}}
@@ -266,8 +270,9 @@ function render(){
   $('fR').value=Math.log2(s.f);$('dR').value=Math.log2(d);$('aR').value=s.a;
   $('fR').setAttribute('aria-valuetext',F);$('dR').setAttribute('aria-valuetext',len(d));$('aR').setAttribute('aria-valuetext',A);
   $('fNote').textContent=note||(s.k?'The camera moves with the lens, so she stays the same size.':'The camera stays put. Zooming crops the same view.');
+  $('backBtn').hidden=!want;if(want)$('backBtn').textContent=`Step back to ${len(backTo(want))} for ${Math.round(want)} mm`;
   $('aNote').textContent=s.f/N>76?`Few real ${Math.round(s.f)} mm lenses open this wide.`:'';
-  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===Math.round(s.f)));
+  document.querySelectorAll('[data-f]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.f===Math.round(s.f));b.classList.toggle('far',!s.k&&+b.dataset.f>focalFor(d,TIGHT)*1000+.5)}); // far: too tight from here
   document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.k===s.k));
   document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.x===s.x));
   $('gridBtn').setAttribute('aria-pressed',grid);$('grid').hidden=!grid;$('uFt').setAttribute('aria-pressed',!metric);$('uM').setAttribute('aria-pressed',metric);
@@ -297,9 +302,10 @@ $('aR').oninput=()=>{s.a=+$('aR').value;up()};
 ['fR','dR','aR'].forEach(id=>$(id).addEventListener('change',say));
 const pick=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset);say()}};
 pick('fChips',o=>setLens(+o.f));pick('xChips',o=>{s.x=+o.x});
-pick('kChips',o=>{s.k=!!+o.k;note='';anchor={f:s.f,d:s.d}});
+pick('kChips',o=>{s.k=!!+o.k;note='';want=0;anchor={f:s.f,d:s.d}});
 $('gridBtn').onclick=()=>{grid=!grid;say()};
-$('resetBtn').onclick=()=>{s={...START};anchor={f:s.f,d:s.d};note='';grid=false;say()};
+$('resetBtn').onclick=()=>{s={...START};anchor={f:s.f,d:s.d};note='';want=0;grid=false;say()};
+$('backBtn').onclick=()=>{const f=want;setDist(backTo(f));setLens(f);anchor={f:s.f,d:s.d};say();$('fR').focus({preventScroll:true})};
 $('uFt').onclick=()=>{metric=false;say()};$('uM').onclick=()=>{metric=true;say()};
 shareButton(()=>({f:s.f,d:s.d,a:s.a,k:s.k,x:s.x,grid}));phoneOrder();
 render();

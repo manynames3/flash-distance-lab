@@ -18,7 +18,7 @@
 <body>
 
 <header class="band" style="padding-bottom:0"><div class="wrap">
-  <nav class="labs" aria-label="Labs"><a href="./" aria-current="page">Flash distance</a><a href="room-light/">Room light</a><a href="lens/">Lens</a></nav>
+  <nav class="labs" aria-label="Labs"><a href="./" aria-current="page">Flash distance</a><a href="room-light/">Flash + room</a><a href="lens/">Lens</a></nav>
   <div class="top">
     <div>
       <h1>Twice the distance, a quarter of the light.</h1>
@@ -180,12 +180,12 @@ loadPhoto('assets/').then(p=>{
   px={...p,out:cx.createImageData(p.W,p.H)};cv.width=p.W;cv.height=p.H;
   $('cvH').width=p.W;$('cvH').height=p.H;cv.hidden=false;$('photo').hidden=true;up();
 }).catch(()=>{});
-function paint(gs,gw,g2=cx){
+function paint(gs,gw,g2,stripes){
   if(!px)return 0;const{W,H,lin,mask,out}=px,o=out.data;let clip=0;
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
     const m=mask[i],g=m*gs+(1-m)*gw,r=lin[i*3]*g,gg=lin[i*3+1]*g,bb=lin[i*3+2]*g,j=i*4;
-    if((r>.985||gg>.985||bb>.985)&&m>.5){clip++;if((x+y)%18<7){o[j]=o[j+1]=o[j+2]=24;o[j+3]=255;continue}}
-    o[j]=ENC[r>=1?4096:(r*4096)|0];o[j+1]=ENC[gg>=1?4096:(gg*4096)|0];o[j+2]=ENC[bb>=1?4096:(bb*4096)|0];o[j+3]=255}
+    if((r>WHITE||gg>WHITE||bb>WHITE)&&m>.5){clip++;if(stripes&&(x+y)%18<7){o[j]=o[j+1]=o[j+2]=24;o[j+3]=255;continue}}
+    o[j]=enc(r);o[j+1]=enc(gg);o[j+2]=enc(bb);o[j+3]=255}
   g2.putImageData(out,0,0);return clip/px.maskN}
 
 // ---- the picture as it was when the reference was held, to wipe across the one now. ref.b (her distance to the wall) is only set by Hold ----
@@ -194,10 +194,10 @@ function compare(on){
   for(const id of['held','tagH','cmp'])$(id).hidden=!on;$('frame').classList.toggle('comparing',on);if(!on)return;
   const key=[ref.d,ref.m,ref.b].join();
   if(key!==heldKey){heldKey=key;paint(1,2**(Math.log2(lightAt(ref.d+ref.b,ref.m)/lightAt(ref.d,ref.m))-B0),$('cvH').getContext('2d'))}
-  light($('rigH'),$('beamH'),ref.d,ref.p,ref.m);$('tagH').firstChild.textContent=`Held ${dist(ref.d)} · ${power(ref.p)}`}
+  stand($('rigH'),$('beamH'),ref.d,ref.p,ref.m);$('tagH').firstChild.textContent=`Held ${dist(ref.d)} · ${power(ref.p)}`}
 const wipe=()=>{const v=$('cmp').value;$('frame').style.setProperty('--v',v/100);$('cmp').setAttribute('aria-valuetext',`${v}% held, ${100-v}% now`)};
 $('cmp').oninput=wipe;wipe();
-function light(rg,bm,d,p,m){
+function stand(rg,bm,d,p,m){
   const R=rig(m);rg.setAttribute('viewBox',`0 -56 ${R.W} 256`);rg.innerHTML=R.svg;
   const fr=$('frame').getBoundingClientRect(),rw=fr.height*.82*R.W/256,head=SX-4-d*PPF;
   rg.style.left=`calc(${head}% - ${(R.fx/R.W*rw).toFixed(1)}px)`;
@@ -255,10 +255,10 @@ function render(){
   $('mS').style.left=pos(S)+'%';$('mB').style.left=pos(S+B)+'%';
   $('mB').querySelector('span').style.visibility=Math.abs(pos(S)-pos(S+B))<9?'hidden':'visible';
   // picture: her gets 2^S, the wall gets its own falloff relative to the photo as shot
-  const clip=paint(2**S,2**(S+B-B0));
-  const warn=px?clip>.004:S>1.6;$('tagW').hidden=!warn;
+  const go=z=>paint(2**S,2**(S+B-B0),cx,z);let warn=px?go(false)>.004:S>1.1;if(px&&warn)go(true); // stripes only once it is worth a warning
+  $('tagW').hidden=!warn;
   // light on its stand
-  light($('rig'),$('beam'),d,p,m);
+  stand($('rig'),$('beam'),d,p,m);
   const cmp=!!(px&&ref.b)&&(d!==ref.d||b!==ref.b||m!==ref.m||Math.abs(p-ref.p)>.01);compare(cmp);
   $('tagD').textContent=(cmp?'Now ':'')+dist(d);$('tagP').textContent=power(p)+(m?` · ${mname(m)}`:'');
   // softness

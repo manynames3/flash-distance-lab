@@ -1,6 +1,6 @@
 // Checks the sums in lab.js against known photographic values. Run: node test.mjs
 import {readFileSync} from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
-const L=vm.runInNewContext(readFileSync(new URL('lab.js',import.meta.url),'utf8')+';({readLink,flashStops,roomStops,litShare,powerFor,frameH,distFor,focalFor,focus,blurAt,power,ev,SW,FN})',{URLSearchParams});
+const L=vm.runInNewContext(readFileSync(new URL('lab.js',import.meta.url),'utf8')+';({film,light,WHITE,readLink,flashStops,roomStops,litShare,powerFor,frameH,distFor,focalFor,focus,blurAt,power,ev,SW,FN})',{URLSearchParams});
 const near=(a,b,t=1e-6)=>assert.ok(Math.abs(a-b)<=t,`${a} should be ${b}`);
 // flash and room
 near(L.flashStops(-4,5,0),0);                                   // 1/16, f/5.6, ISO 100 is the reference
@@ -17,6 +17,9 @@ for(const f of[.024,.05,.085,.2])for(const h of[.5,1.085,3]){const d=L.distFor(f
 // something at the edge of the sharp zone has a blur disc of exactly the allowed size
 {const q=L.focus(.085,2.8,4);near(L.blurAt(.085,2.8,4,q.far),.00003,1e-7);near(L.blurAt(.085,2.8,4,q.near),.00003,1e-7)}
 assert.equal(L.power(-4),'1/16');assert.equal(L.power(-3.667),'1/16 +0.3');assert.equal(L.ev(-1.96),'−2.0 EV');assert.equal(L.FN.length,22);
+// highlights: the photo comes back unchanged at normal exposure; bright skin (.52) holds for over a stop before it is white
+for(let y=0;y<=.99;y+=.01)near(L.film(L.light(y)),y,1e-9);
+assert.ok(L.light(.52)*2<L.WHITE&&L.light(.52)*8>L.WHITE);
 // links: a good one loads, a damaged or out-of-range one is ignored
 {const r={d:[2,16],p:[-7,0]},read=h=>JSON.stringify(L.readLink(h,r));assert.equal(read('#d=8&p=-2.333'),'{"d":8,"p":-2.333}');
   for(const h of['','#','#t0','#d=8','#d=8&p=','#d=99&p=-2','#d=x&p=-2','#d=NaN&p=-2','#d=Infinity&p=0'])assert.equal(read(h),'null',h)}

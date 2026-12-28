@@ -7,7 +7,7 @@
 | Lab | Page | The one idea |
 | --- | --- | --- |
 | Flash distance | `/` | Twice the distance, a quarter of the light |
-| Room light | `/room-light/` | The shutter sets the room; the flash ignores it |
+| Flash + room | `/room-light/` | The shutter sets the room; the flash ignores it |
 | Lens | `/lens/` | Stepping back makes the background grow; zooming only crops |
 
 ## Try the flash distance lab in one minute

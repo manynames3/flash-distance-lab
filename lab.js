@@ -17,6 +17,13 @@ const focalFor=(d,h)=>d/(1+h/SH);
 function focus(f,N,d){const H=f*f/(N*COC)+f;return{near:d*(H-f)/(H+d-2*f),far:d>=H?Infinity:d*(H-f)/(H-d)}}
 const blurAt=(f,N,d,z)=>f*f/(N*(d-f))*Math.abs(z-d)/z; // width of the blur disc on the sensor for something z away
 
+// ---- a camera's highlight curve: straight up to KNEE, then easing towards white, so skin holds for about a stop before it clips.
+// The photo already has such a curve in it. light() takes it out, the exposure changes in real light, and film() puts it back. ----
+const KNEE=.3;
+const film=x=>x<KNEE?x:1-(1-KNEE)*Math.exp((KNEE-x)/(1-KNEE));
+const light=y=>y<KNEE?y:KNEE-(1-KNEE)*Math.log((1-Math.min(y,.998))/(1-KNEE));
+const WHITE=light(.985); // from here up it is as good as pure white
+
 // ---- wording ----
 const PW={'-7':'1/128','-6':'1/64','-5':'1/32','-4':'1/16','-3':'1/8','-2':'1/4','-1':'1/2','0':'1/1'};
 const FN=['1.4','1.6','1.8','2','2.2','2.5','2.8','3.2','3.5','4','4.5','5','5.6','6.3','7.1','8','9','10','11','13','14','16']; // third stops from f/1.4
@@ -69,9 +76,10 @@ function practice(T,key,done,up){
     show(i);open(i).firstChild.focus({preventScroll:true});goal();up()};
   return st=>T.forEach((t,i)=>{if(done.includes(i)||!said(i)||!t.ok(st))return;done.push(i);fresh=i;show(i);T.forEach((_,k)=>{open(k).open=k===i});goal()})}
 
-// The studio photo as linear light, with the cut-out mask that separates her from the wall
-const dec=new Float32Array(256).map((_,i)=>{const c=i/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
-const ENC=new Uint8ClampedArray(4097).map((_,i)=>{const l=i/4096;return Math.round(255*(l<=.0031308?12.92*l:1.055*l**(1/2.4)-.055))});
+// The studio photo as scene light, with the cut-out mask that separates her from the wall
+const dec=new Float32Array(256).map((_,i)=>{const c=i/255;return light(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)});
+const ENC=new Uint8ClampedArray(24577).map((_,i)=>{const l=film(i/4096);return Math.round(255*(l<=.0031308?12.92*l:1.055*l**(1/2.4)-.055))});
+const enc=v=>ENC[v>=6?24576:(v*4096)|0];
 function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
 async function loadPhoto(dir,W=1200,H=675){
   const[im,mk]=await Promise.all([loadImg(dir+'studio.jpg'),loadImg(dir+'subject-mask.png')]);
