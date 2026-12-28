@@ -46,6 +46,8 @@ Each challenge asks for a guess first, then sets the task, then explains the ans
 
 **Share** copies a link to the exact setup on screen, for example `/#d=8&p=-4&b=4&m=0&rd=4&rp=-4&rm=0`. A link that is incomplete or out of range is ignored. Progress and settings stay in the visitor's own browser.
 
+In the flash distance lab, **Hold as reference** also keeps the picture. Change anything and a line appears on the photo; drag it to compare held with now.
+
 ## How it is built
 
 Each lab is one static `index.html`. They share `lab.css` and `lab.js`, and `node test.mjs` checks the exposure and lens sums and the setup links. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately. The lens lab draws `subject-cutout.webp` over a street rendered in Blender by `tools/plates.py`, with every piece at a real distance behind her, and needs WebGL 2.

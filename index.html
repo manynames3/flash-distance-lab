@@ -36,6 +36,9 @@
       <div class="beam" id="beam" aria-hidden="true"></div>
       <svg class="rig" id="rig" aria-hidden="true"></svg>
       <div class="tag"><span id="tagD" class="num">4 ft</span><span id="tagP" class="num">1/16</span><span id="tagW" class="warn" hidden>Highlights clipping</span></div>
+      <div class="held" id="held" hidden aria-hidden="true"><canvas id="cvH"></canvas><div class="beam" id="beamH"></div><svg class="rig" id="rigH"></svg></div>
+      <div class="tag" id="tagH" hidden><span class="num"></span></div>
+      <input class="cmp" id="cmp" type="range" min="0" max="100" value="79" aria-label="Compare the held picture with now" hidden>
     </div>
     <p class="live num" id="live" aria-hidden="true"></p><p class="goal" id="goal" aria-live="polite"></p></div>
     <div class="exif num"><span>ISO 100</span><span>1/200 s</span><span>85 mm</span><span id="exifF">meter says f/5.6</span></div>
@@ -132,12 +135,14 @@ const SX=81, PPF=4.05; // subject x (% of frame) and % of frame per foot
 const D0=4,B0FT=4;      // the photo as shot: bare flash, 4 ft, wall 4 ft behind her
 let ref={d:4,p:-4,m:0}, metric=false, mi=0, done=[];
 try{const s=JSON.parse(localStorage.getItem('fdl')||'null');if(s){ref={m:0,...(s.ref||ref)};metric=!!s.metric;mi=s.m|0;done=s.done||[];$('dR').value=s.d;$('pR').value=s.p;$('bR').value=s.b}}catch(e){}
-{const l=takeLink({d:[2,16],p:[-7,0],b:[1,12],m:[0,2],rd:[2,16],rp:[-7,0],rm:[0,2]});
-  if(l){$('dR').value=l.d;$('pR').value=l.p;$('bR').value=l.b;mi=Math.round(l.m);ref={d:l.rd,p:thirds(l.rp),m:Math.round(l.rm)}}}
+{const h=readLink(location.hash,{rb:[1,12]}), // only in links to a held setup
+  l=takeLink({d:[2,16],p:[-7,0],b:[1,12],m:[0,2],rd:[2,16],rp:[-7,0],rm:[0,2]});
+  if(l){$('dR').value=l.d;$('pR').value=l.p;$('bR').value=l.b;mi=Math.round(l.m);ref={d:l.rd,p:thirds(l.rp),m:Math.round(l.rm),...(h&&{b:h.rb})}}}
 
 // Light from a uniform disc of radius R (ft) at distance x on its axis; tends to 1/x² far away.
 const irr=(x,R)=>R<.4?1/(x*x):2*(1-x/Math.hypot(x,R))/(R*R);
 const lightAt=(x,m)=>irr(x,MOD[m].size/2)*2**-MOD[m].loss;
+const B0=Math.log2(lightAt(D0+B0FT,0)/lightAt(D0,0));
 const dist=ft=>metric?`${(ft*.3048).toFixed(ft<4?2:1)} m`:`${+ft.toFixed(2)} ft`;
 const mname=m=>metric&&MOD[m].ncm?MOD[m].ncm:MOD[m].n;
 function mult(x){if(Math.abs(x-1)<.02)return'same';if(x>1)return`×${+x.toFixed(x<10?2:1)}`;return`1/${+(1/x).toFixed(1/x<10?2:0)} as much`}
@@ -165,7 +170,7 @@ const TASKS=[
   why:'The fabric takes about 1⅓ stops. The edges of so big a box are also further from her than its middle, which costs a little more. You pay in power for a softer shadow.'},
  {name:'Your own reference',ask:'Your light is where you like it, then it has to go back by half as much again, say from 4 ft to 6 ft. How much power brings the picture back?',a:['About half a stop','A little over 1 stop','About 3 stops'],r:1,
   go:'Pick any setup you like and press Hold as reference. Then move the light and fix it with power.',ok:s=>!s.def&&Math.abs(s.d-s.ref.d)>.4&&Math.abs(s.S)<.17,
-  why:'Light falls with the square of the distance: 1.5 × 1.5 is 2.25 times less light, a little over one stop. Only the ratio counts, so it works from any starting point.'}];
+  why:'Light falls with the square of the distance: 1.5 × 1.5 is 2.25 times less light, a little over one stop. Only the ratio counts, so it works from any starting point. Drag the line across the photo: she matches, but the wall does not.'}];
 const check=practice(TASKS,'fdl-guess',done,()=>up());
 
 // ---- per-pixel exposure on a canvas, using a cut-out mask of her ----
@@ -173,15 +178,32 @@ const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
 let px=null; // {W,H,lin,mask,maskN,out}
 loadPhoto('assets/').then(p=>{
   px={...p,out:cx.createImageData(p.W,p.H)};cv.width=p.W;cv.height=p.H;
-  cv.hidden=false;$('photo').hidden=true;up();
+  $('cvH').width=p.W;$('cvH').height=p.H;cv.hidden=false;$('photo').hidden=true;up();
 }).catch(()=>{});
-function paint(gs,gw){
+function paint(gs,gw,g2=cx){
   if(!px)return 0;const{W,H,lin,mask,out}=px,o=out.data;let clip=0;
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
     const m=mask[i],g=m*gs+(1-m)*gw,r=lin[i*3]*g,gg=lin[i*3+1]*g,bb=lin[i*3+2]*g,j=i*4;
     if((r>.985||gg>.985||bb>.985)&&m>.5){clip++;if((x+y)%18<7){o[j]=o[j+1]=o[j+2]=24;o[j+3]=255;continue}}
     o[j]=ENC[r>=1?4096:(r*4096)|0];o[j+1]=ENC[gg>=1?4096:(gg*4096)|0];o[j+2]=ENC[bb>=1?4096:(bb*4096)|0];o[j+3]=255}
-  cx.putImageData(out,0,0);return clip/px.maskN}
+  g2.putImageData(out,0,0);return clip/px.maskN}
+
+// ---- the picture as it was when the reference was held, to wipe across the one now. ref.b (her distance to the wall) is only set by Hold ----
+let heldKey='';
+function compare(on){
+  for(const id of['held','tagH','cmp'])$(id).hidden=!on;$('frame').classList.toggle('comparing',on);if(!on)return;
+  const key=[ref.d,ref.m,ref.b].join();
+  if(key!==heldKey){heldKey=key;paint(1,2**(Math.log2(lightAt(ref.d+ref.b,ref.m)/lightAt(ref.d,ref.m))-B0),$('cvH').getContext('2d'))}
+  light($('rigH'),$('beamH'),ref.d,ref.p,ref.m);$('tagH').firstChild.textContent=`Held ${dist(ref.d)} · ${power(ref.p)}`}
+const wipe=()=>{const v=$('cmp').value;$('frame').style.setProperty('--v',v/100);$('cmp').setAttribute('aria-valuetext',`${v}% held, ${100-v}% now`)};
+$('cmp').oninput=wipe;wipe();
+function light(rg,bm,d,p,m){
+  const R=rig(m);rg.setAttribute('viewBox',`0 -56 ${R.W} 256`);rg.innerHTML=R.svg;
+  const fr=$('frame').getBoundingClientRect(),rw=fr.height*.82*R.W/256,head=SX-4-d*PPF;
+  rg.style.left=`calc(${head}% - ${(R.fx/R.W*rw).toFixed(1)}px)`;
+  const half=m?MOD[m].size*14/256*82:4,endHalf=Math.max(15,half+7);
+  bm.style.left=head+'%';bm.style.width=(SX-4-head+3)+'%';bm.style.opacity=Math.max(.15,Math.min(.85,.55+(p+4)*.1-MOD[m].loss*.12)).toFixed(2);
+  bm.style.clipPath=`polygon(0 ${50-half/44*100}%,100% ${50-endHalf/44*100}%,100% ${50+endHalf/44*100}%,0 ${50+half/44*100}%)`}
 
 // ---- the light on its stand, drawn to the modifier's real size (28 units per foot) ----
 function rig(m){
@@ -219,7 +241,6 @@ function render(){
   const d=+$('dR').value,p=thirds(+$('pR').value),b=+$('bR').value,m=mi;
   const S=(p-ref.p)+Math.log2(lightAt(d,m)/lightAt(ref.d,ref.m)); // subject vs reference, stops
   const B=Math.log2(lightAt(d+b,m)/lightAt(d,m));                  // wall vs subject
-  const B0=Math.log2(lightAt(D0+B0FT,0)/lightAt(D0,0));
   const ang=2*Math.atan(MOD[m].size/2/d)*180/Math.PI;
   const def=ref.d===4&&ref.p===-4&&ref.m===0;
   st={d,p,b,m,S,B,ang,ref,def};
@@ -237,13 +258,9 @@ function render(){
   const clip=paint(2**S,2**(S+B-B0));
   const warn=px?clip>.004:S>1.6;$('tagW').hidden=!warn;
   // light on its stand
-  const R=rig(m),rg=$('rig');rg.setAttribute('viewBox',`0 -56 ${R.W} 256`);rg.innerHTML=R.svg;
-  const fr=$('frame').getBoundingClientRect(),rw=fr.height*.82*R.W/256,head=SX-4-d*PPF;
-  rg.style.left=`calc(${head}% - ${(R.fx/R.W*rw).toFixed(1)}px)`;
-  const half=m?MOD[m].size*14/256*82:4,endHalf=Math.max(15,half+7),bm=$('beam');
-  bm.style.left=head+'%';bm.style.width=(SX-4-head+3)+'%';bm.style.opacity=Math.max(.15,Math.min(.85,.55+(p+4)*.1-MOD[m].loss*.12)).toFixed(2);
-  bm.style.clipPath=`polygon(0 ${50-half/44*100}%,100% ${50-endHalf/44*100}%,100% ${50+endHalf/44*100}%,0 ${50+half/44*100}%)`;
-  $('tagD').textContent=dist(d);$('tagP').textContent=power(p)+(m?` · ${mname(m)}`:'');
+  light($('rig'),$('beam'),d,p,m);
+  const cmp=!!(px&&ref.b)&&(d!==ref.d||b!==ref.b||m!==ref.m||Math.abs(p-ref.p)>.01);compare(cmp);
+  $('tagD').textContent=(cmp?'Now ':'')+dist(d);$('tagP').textContent=power(p)+(m?` · ${mname(m)}`:'');
   // softness
   const soft=ang<9?'Hard':ang<24?'Medium':'Soft';$('soft').textContent=soft;st.soft=soft;
   $('ang').textContent=`light spans ${Math.round(ang)}° from her seat`;ball(ang);
@@ -288,11 +305,11 @@ function drawPlan(){
 const ro=new ResizeObserver(()=>up());ro.observe(plan);ro.observe($('frame'));
 
 ['dR','pR','bR'].forEach(id=>{$(id).addEventListener('input',up);$(id).addEventListener('change',say)});
-$('holdBtn').onclick=()=>{ref={d:st.d,p:st.p,m:st.m};up();$('sr').textContent='Reference held.'};
+$('holdBtn').onclick=()=>{ref={d:st.d,p:st.p,m:st.m,b:st.b};up();$('sr').textContent='Reference held. Change something to compare the two pictures.'};
 $('resetBtn').onclick=()=>{ref={d:4,p:-4,m:0};mi=0;$('dR').value=4;$('pR').value=-4;$('bR').value=4;up()};
 const setU=m=>{metric=m;$('uFt').setAttribute('aria-pressed',!m);$('uM').setAttribute('aria-pressed',m);drawMChips();up()};
 $('uFt').onclick=()=>setU(false);$('uM').onclick=()=>setU(true);
-shareButton(()=>({d:st.d,p:st.p,b:st.b,m:st.m,rd:ref.d,rp:ref.p,rm:ref.m}));phoneOrder();
+shareButton(()=>({d:st.d,p:st.p,b:st.b,m:st.m,rd:ref.d,rp:ref.p,rm:ref.m,...(ref.b&&{rb:ref.b})}));phoneOrder();
 setU(metric);
 }
 </script>
