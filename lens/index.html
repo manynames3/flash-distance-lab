@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lens and Framing · Flash Distance Lab</title>
+<meta name="description" content="See what focal length, camera distance and aperture each do to a portrait. Keep her the same size and watch the street behind her grow, or stand still and see that zooming only crops.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Chivo+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lab.css">
+<style>
+.grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff,#fff) 33.333% 0/1px 100%,linear-gradient(#fff,#fff) 66.667% 0/1px 100%,linear-gradient(#fff,#fff) 0 33.333%/100% 1px,linear-gradient(#fff,#fff) 0 66.667%/100% 1px;background-repeat:no-repeat;opacity:.45}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#e9e8e3;text-align:center;margin:0}
+.grid[hidden],.nogl[hidden]{display:none}
+#kChips{grid-template-columns:repeat(2,1fr);margin-top:6px}#fChips{grid-template-columns:repeat(6,1fr)}#xChips{grid-template-columns:repeat(3,1fr);margin-top:6px}
+#kChips button,#xChips button{font-size:14px;line-height:1.2}
+.hold button[aria-pressed=true]{background:#e9e8e3;color:#1e1f1f}
+td:nth-child(n+2){white-space:normal}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+  <nav class="labs" aria-label="Labs"><a href="../">Flash distance</a><a href="../room-light/">Room light</a><a href="./" aria-current="page">Lens</a></nav>
+  <div class="top">
+    <div>
+      <h1>Step back and the background grows.</h1>
+      <p>Change the lens while you walk to keep her the same size, and watch the stone gate behind her. Then stand still and just zoom: the picture is only cropped.</p>
+    </div>
+    <div class="unit" role="group" aria-label="Units"><button id="uFt" aria-pressed="true">Feet</button><button id="uM" aria-pressed="false">Metres</button></div>
+  </div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap lab">
+  <section aria-label="The picture">
+    <div class="frame">
+      <canvas id="cv" width="1200" height="675" role="img" aria-label="A woman seated on a stool in an evening street, with lamp posts and a stone gate behind her"></canvas>
+      <p class="nogl" id="nogl" hidden>The picture could not be drawn. Try reloading; it needs its images and a browser with WebGL 2. The numbers and the plan still work.</p>
+      <div class="grid" id="grid" aria-hidden="true" hidden></div>
+    </div>
+    <div class="exif num"><span id="exC"></span><span id="exW"></span><span>brightness held steady</span></div>
+    <div class="plan"><svg id="plan" role="img" aria-label="Top-down plan of the camera, her, the lamp posts and the gate"></svg></div>
+    <p class="cap">Seen from above. The wedge is what the lens sees; the red band is what looks sharp.</p>
+  </section>
+
+  <aside aria-label="Readout and controls">
+    <div class="meter">
+      <div class="mhead"><span>Sharp from front to back</span><span class="num" id="lensTxt"></span></div>
+      <div class="lcd num">
+        <small id="dofSmall"></small>
+        <div class="big"><span id="dof"></span></div>
+        <div class="lrow"><span>You to her</span><b id="vD"></b><span>Gate vs her</span><b id="vG"></b><span>Gate blur</span><b id="vB"></b></div>
+      </div>
+      <div class="hold"><button id="gridBtn" aria-pressed="false">Thirds grid</button><button id="resetBtn">Reset</button></div>
+      <p id="sr" class="sr" aria-live="polite"></p>
+    </div>
+
+    <div class="ctl">
+      <p class="lab2">When you change the lens</p>
+      <div class="chips" id="kChips" role="group" aria-label="When you change the lens"><button data-k="1">Walk, keep her the same size</button><button data-k="0">Stand still, just zoom</button></div>
+    </div>
+    <div class="ctl">
+      <label for="fR">Focal length <output id="fO" class="num"></output></label>
+      <input id="fR" type="range" min="4.585" max="7.645" step="0.02">
+      <div class="chips" id="fChips"></div>
+      <p class="hint" id="fNote"></p>
+    </div>
+    <div class="ctl">
+      <label for="dR">Camera to her <output id="dO" class="num"></output></label>
+      <input id="dR" type="range" min="0.26" max="3.46" step="0.02">
+    </div>
+    <div class="ctl">
+      <label for="aR">Aperture <output id="aO" class="num"></output></label>
+      <input id="aR" type="range" min="0" max="21" step="1">
+      <p class="hint" id="aNote"></p>
+    </div>
+    <div class="ctl">
+      <p class="lab2">Where her head sits</p>
+      <div class="chips" id="xChips" role="group" aria-label="Where her head sits in the frame"><button data-x="-1">Left third</button><button data-x="0">Centre</button><button data-x="1">Right third</button></div>
+    </div>
+  </aside>
+
+  <section class="practice" aria-label="Practice">
+    <h2>Try these on the street</h2>
+    <ol class="tasks" id="tasks"></ol>
+  </section>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>What each choice does</h2>
+    <table><thead><tr><th>You</th><th>Her</th><th>Gate next to her</th></tr></thead>
+    <tbody><tr><td>Step back</td><td>smaller</td><td>looks bigger</td></tr><tr><td>Zoom in</td><td>bigger</td><td>no change</td></tr><tr><td>Do both</td><td>same size</td><td>looks bigger</td></tr><tr><td>Open the aperture</td><td>no change</td><td>blurs more</td></tr></tbody></table>
+    <p class="hint">People call it lens compression, but the distance does it. A long lens just makes you stand further back.</p>
+  </div>
+  <div>
+    <h2>Worth knowing</h2>
+    <p><b>Same framing, nearly the same depth of field.</b> Keep her the same size at one aperture and the sharp zone barely changes between lenses. The long lens looks blurrier because it magnifies the blur behind her.</p>
+    <p><b>Faces change too.</b> Up close, a nose looks larger and ears smaller. She is a flat photo here, so you will not see that. Stay about 5 ft (1.5 m) or more away for a natural-looking face.</p>
+    <p><b>Look room.</b> Space in front of someone's eyes feels calm; a frame edge right at their nose feels cramped. She is looking to the left.</p>
+    <p><b>Smaller sensors.</b> These focal lengths are for full frame. On a typical APS-C camera, a 35 mm lens frames like about 52 mm here.</p>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">©2026 Supreme AI Ventures LLC · Sharpness uses the common 0.03 mm full-frame standard.</div></footer>
+
+<script src="../lab.js"></script>
+<script>
+{
+// The set, in metres. The camera looks straight down the street; she sits a little right of its middle.
+const EYE=1.3,HER_X=.6,HER_H=1.575,GATE=42,GATE_H=5,POST_X=2.6,POSTS=[6,12,18,24,30,36];
+const FMIN=24,FMAX=200,DMIN=1.3,DMAX=11,HALF=1.085,TIGHT=.434; // HALF: a half-length frame; TIGHT: as close as the photo of her holds up
+const START={f:50,d:distFor(.05,HALF),a:6,k:true,x:0};
+let s={...START},anchor={f:s.f,d:s.d},metric=false,grid=false,done=[],note='',st,raf=0;
+try{metric=!!JSON.parse(localStorage.getItem('fdl')||'{}').metric;
+  const o=JSON.parse(localStorage.getItem('fdl-lens')||'null');
+  if(o&&o.f>=FMIN&&o.f<=FMAX&&o.d>=DMIN&&o.d<=DMAX&&FN[o.a]&&frameH(o.f/1000,o.d)>TIGHT-.01){s={f:o.f,d:o.d,a:o.a,k:!!o.k,x:Math.sign(o.x)||0};anchor={f:s.f,d:s.d};metric=!!o.metric;grid=!!o.grid;done=o.done||[]}}catch(e){}
+
+const TASKS=[
+ ['Make the gate grow','Keep her the same size and change the lens until the gate looks at least 0.6× her height.',q=>q.k&&q.gate>=.6&&q.h<1.2],
+ ['Prove that zooming only crops','Choose Stand still, zoom in or out by half again, and check the gate next to her. It should not move.',q=>!q.k&&Math.max(s.f/anchor.f,anchor.f/s.f)>=1.45],
+ ['Melt the background','Get the blur at the gate to 3% of the frame. It takes the right lens and the right aperture.',q=>q.blur>=3],
+ ['Show where she is','Fit her whole figure in the frame, with the gate sharp as well.',q=>q.h>=1.85&&q.far>=q.d+GATE],
+ ['Give her somewhere to look','Turn on the thirds grid and place her so there is room in front of her eyes.',()=>grid&&s.x===1]];
+drawTasks(TASKS);
+$('fChips').innerHTML=[24,35,50,85,135,200].map(f=>`<button data-f="${f}" class="num">${f}</button>`).join('');
+
+const len=m=>metric?(m<1?`${(m*100).toFixed(m<.1?1:0)} cm`:`${m.toFixed(m<10?1:0)} m`):(m/.3048<2?`${(m/.0254).toFixed(m<.254?1:0)} in`:`${(m/.3048).toFixed(m<3.048?1:0)} ft`);
+
+// ---- moving the camera and the lens; both sliders run in powers of two, so a step feels even along the whole range ----
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function setLens(f){
+  note='';f=clamp(f,FMIN,FMAX);
+  if(s.k){const h=frameH(s.f/1000,s.d),d=distFor(f/1000,h);s.d=clamp(d,DMIN,DMAX);s.f=s.d===d?f:focalFor(s.d,h)*1000;if(s.d!==d)note='That is as far as you can walk on this street.'}
+  else{const most=focalFor(s.d,TIGHT)*1000;s.f=Math.min(f,most);if(f>most)note='That is as tight as this photo of her goes.'}}
+function setDist(d){
+  note='';d=clamp(d,DMIN,DMAX);
+  if(s.k){const h=frameH(s.f/1000,s.d),f=focalFor(d,h)*1000;s.f=clamp(f,FMIN,FMAX);s.d=s.f===f?d:distFor(s.f/1000,h);if(s.f!==f)note=`This lab's lenses stop at ${Math.round(s.f)} mm.`}
+  else{const least=distFor(s.f/1000,TIGHT);s.d=Math.max(d,least);if(d<least)note='That is as tight as this photo of her goes.'}
+  anchor={f:s.f,d:s.d}}
+
+// ---- the picture: flat plates at known distances, each blurred by a disc of the size the lens gives it ----
+const bulbs=[];{ // [x, height, metres behind her, radius, brightness, hangs from the one before]
+  const hang=(a,b,n,sag)=>{for(let i=0;i<=n;i++){const t=i/n;bulbs.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-sag*4*t*(1-t),a[2]+(b[2]-a[2])*t,.035,6,i>0])}};
+  for(const q of[-1,1])for(let i=0;i<5;i++)hang([q*POST_X,2.42,POSTS[i]],[q*POST_X,2.42,POSTS[i+1]],6,.34);
+  for(const z of[12,24,36])hang([-POST_X,2.42,z],[POST_X,2.42,z],7,.3);
+  for(const z of POSTS)for(const q of[-1,1])bulbs.push([q*POST_X,2.63,z,.14,2.6,false]);
+}
+const VS=`#version 300 es
+in vec2 p;out vec2 q;void main(){q=p*.5;gl_Position=vec4(p,0,1);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform vec2 size,shift;uniform float v,d,K,px;uniform vec4 L[${bulbs.length}];
+uniform sampler2D street,post,paving,her;
+in vec2 q;out vec4 o;
+const int N=48;
+vec2 disc(int i){float a=float(i)*2.39996323;return sqrt((float(i)+.5)/float(N))*vec2(cos(a),sin(a));}
+float radius(float z){return .5*K*abs(z-d)/z;}
+float gap(float R){return max(px,R*.256);} // spacing of the samples, which picks the mip level
+vec3 sky(vec2 s){float e=max(0.,s.y/v);return mix(vec3(.105,.085,.115),vec3(.012,.026,.075),1.-exp(-e*3.2));}
+vec4 streetAt(vec2 s){
+  float z=d+${GATE}.,R=radius(z),k=z/v,lod=log2(gap(R)*k*64.);vec4 c=vec4(0);
+  for(int i=0;i<N;i++){vec2 w=(s+disc(i)*R)*k;float y=w.y+${EYE};if(y<0.||y>12.9)continue;
+    float a=abs(w.x);if(a>22.)a=22.-abs(mod(a-2.72,38.56)-19.28); // past the plate, repeat the houses but not the gate
+    vec4 t=textureLod(street,vec2(sign(w.x)*a/44.+.5,y/13.005),lod);t.rgb*=1.+2.2*smoothstep(.35,.95,max(t.r,t.g));c+=vec4(t.rgb*t.a,t.a);}
+  c/=float(N);c.rgb=mix(c.rgb,vec3(.05,.05,.075)*c.a,.14);return c;}
+vec4 postAt(vec2 s,float z){
+  float R=radius(z),k=z/v,X=s.x*k,Y=s.y*k+${EYE};
+  if(abs(abs(X)-${POST_X})>.38+R*k||Y>3.+R*k||Y<-.05-R*k)return vec4(0);
+  float lod=log2(gap(R)*k*336.);vec4 c=vec4(0);
+  for(int i=0;i<N;i++){vec2 w=(s+disc(i)*R)*k;vec2 u=vec2((abs(w.x)-${POST_X})/.76+.5,(w.y+${EYE}+.04)/3.04);
+    if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;vec4 t=textureLod(post,u,lod);c+=vec4(t.rgb*t.a,t.a);}
+  return c/float(N);}
+vec4 groundAt(vec2 s){
+  float far=d+${GATE}.,z=s.y<-1e-6?min(${EYE}*v/-s.y,far):far,R=radius(z);if(s.y>R)return vec4(0);
+  vec3 c=vec3(0);float a=0.,g=gap(R);
+  for(int i=0;i<N;i++){vec2 e=s+disc(i)*R;if(e.y>-1e-6)continue;float w=${EYE}*v/-e.y;if(w>far+1.)continue;
+    c+=textureGrad(paving,vec2(e.x*w/v,w)*.25,vec2(g*w/v*.25,0),vec2(0,g*w*w/(${EYE}*v)*.25)).rgb;a+=1.;}
+  if(a==0.)return vec4(0);c/=a;
+  vec2 P=vec2(s.x*z/v,z-d);vec3 light=vec3(.085,.105,.17);
+  for(int i=1;i<=6;i++){float dz=P.y-float(i)*6.,dx=abs(P.x)-${POST_X},r=dx*dx+dz*dz;light+=vec3(1.,.6,.27)*.62/pow(1.+r/3.,1.4);}
+  light+=vec3(1.,.62,.3)*.5*exp(-(${GATE}.-P.y)/5.);
+  light+=vec3(.95,.9,.82)*.34*exp(-dot(P-vec2(${HER_X}-.5,0),P-vec2(${HER_X}-.5,0))/3.); // spill from the light on her
+  vec2 f=(P-vec2(${HER_X}-.02,.02))/vec2(.46,.34);light*=1.-.8*exp(-dot(f,f)*1.3);
+  return vec4(c*light,1.)*(a/float(N));}
+void main(){
+  vec2 s=q*size+shift;vec3 c=sky(s);
+  vec4 t=groundAt(s);c=c*(1.-t.a)+t.rgb;
+  t=streetAt(s);c=c*(1.-t.a)+t.rgb;
+  for(int i=6;i>=1;i--){t=postAt(s,d+float(i)*6.);c=c*(1.-t.a)+t.rgb;}
+  vec2 was=vec2(0);
+  for(int i=0;i<${bulbs.length};i++){
+    vec4 l=L[i];vec2 e=s-l.xy;float I=abs(l.w),D=length(e);
+    if(l.w<0.){vec2 b=was-l.xy;float w=.2*l.z*sqrt(I/6.),hw=max(max(w,l.z*.9),px*.5),m=length(e-b*clamp(dot(e,b)/dot(b,b),0.,1.)); // the wire
+      c*=1.-.8*min(1.,w/hw)*(1.-smoothstep(hw-px*.5,hw+px*.5,m));}
+    c+=vec3(1.,.66,.3)*I*((1.-smoothstep(l.z-px*.7,l.z+px*.7,D))*(.86+.2*smoothstep(.6,1.,D/l.z))+.012*l.z*l.z/(D*D+l.z*l.z*2.));
+    was=l.xy;}
+  c=1.-exp(-c*1.55);
+  vec2 w=vec2(s.x*d/v-${HER_X},s.y*d/v+${EYE});vec2 u=vec2((w.x+.5401)/.80384,(w.y+.03768)/1.63782);
+  t=texture(her,u);if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)t.a=0.;
+  c=mix(c,t.rgb,t.a);
+  c=mix(12.92*c,1.055*pow(max(c,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,c));
+  o=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1);}`;
+const cv=$('cv');let gl=null,U,imgs=null;
+function setup(){
+  const g=cv.getContext('webgl2',{alpha:false,antialias:false});if(!g)throw Error('no WebGL 2');
+  const pr=g.createProgram();
+  for(const[t,src]of[[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,FS]]){const h=g.createShader(t);g.shaderSource(h,src);g.compileShader(h);g.attachShader(pr,h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h))}
+  g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pr));g.useProgram(pr);
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+  const at=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(at);g.vertexAttribPointer(at,2,g.FLOAT,false,0,0);
+  const an=g.getExtension('EXT_texture_filter_anisotropic');
+  g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);
+  imgs.forEach(([n,im,wrap],i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,g.createTexture());
+    g.texImage2D(g.TEXTURE_2D,0,g.SRGB8_ALPHA8,g.RGBA,g.UNSIGNED_BYTE,im);g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g[wrap]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g[n==='paving'?wrap:'CLAMP_TO_EDGE']);
+    if(an&&n==='paving')g.texParameterf(g.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);
+    g.uniform1i(g.getUniformLocation(pr,n),i)});
+  U={};for(const n of['size','shift','v','d','K','px','L'])U[n]=g.getUniformLocation(pr,n);
+  gl=g}
+// Frame her with a little headroom; pull back far enough and the camera settles on her middle.
+const aimY=h=>Math.max(HER_H+.083*h-h/2,.8);
+const shiftOf=(v,d,h)=>[v/d*(HER_X-s.x*h*SW/SH/6),v/d*(aimY(h)-EYE)];
+function draw(f,N,d,h){
+  const v=f*d/(d-f),px=SW/cv.width,K=f*f/(N*(d-f)),[sx,sy]=shiftOf(v,d,h),L=new Float32Array(bulbs.length*4);
+  bulbs.forEach(([x,y,b,r,I,wire],i)=>{const z=d+b,own=r*v/z,R=Math.max(own,K*b/z/2,px*.7);
+    L.set([x*v/z,(y-EYE)*v/z,R,Math.max(1e-4,I*(own/R)**2)*(wire?-1:1)],i*4)}); // the same light, spread over a bigger disc
+  gl.uniform2f(U.size,SW,SH);gl.uniform2f(U.shift,sx,sy);gl.uniform1f(U.v,v);gl.uniform1f(U.d,d);gl.uniform1f(U.K,K);gl.uniform1f(U.px,px);gl.uniform4fv(U.L,L);
+  gl.viewport(0,0,cv.width,cv.height);gl.drawArrays(gl.TRIANGLES,0,3)}
+const fail=e=>{gl=null;$('nogl').hidden=false;console.warn('Lens lab picture:',e)};
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});
+cv.addEventListener('webglcontextrestored',()=>{try{setup();up()}catch(e){fail(e)}});
+Promise.all([['street','street','MIRRORED_REPEAT'],['post','lamp-post','CLAMP_TO_EDGE'],['paving','paving','REPEAT'],['her','subject-cutout','CLAMP_TO_EDGE']].map(async([n,file,w])=>[n,await loadImg(`../assets/${file}.webp`),w]))
+  .then(r=>{imgs=r;setup();up()}).catch(fail);
+
+// ---- readouts ----
+function up(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+function render(){
+  const f=s.f/1000,d=s.d,N=2**((1+s.a/3)/2),h=frameH(f,d),{near,far}=focus(f,N,d),blur=blurAt(f,N,d,d+GATE)/SW*100,gate=GATE_H/HER_H*d/(d+GATE);
+  st={k:s.k,d,h,near,far,blur,gate};
+  if(gl)draw(f,N,d,h);
+  const F=Math.round(s.f)+' mm',A='f/'+FN[s.a];
+  $('exC').textContent=`${F}, ${A}, ${len(d)} away`;$('lensTxt').textContent=`${F} · ${A}`;
+  $('exW').textContent=`frame ${len(h*SW/SH)} × ${len(h)}`;
+  $('dof').textContent=far===Infinity?'Endless':len(far-near);$('dofSmall').textContent=`from ${len(near)} to ${far===Infinity?'infinity':len(far)}`;
+  $('vD').textContent=len(d);$('vG').textContent=`${gate.toFixed(2)}× her height`;$('vB').textContent=blur<.1?'none':`${blur.toFixed(1)}% of frame`;
+  $('fO').textContent=F;$('dO').textContent=len(d);$('aO').textContent=A;
+  $('fR').value=Math.log2(s.f);$('dR').value=Math.log2(d);$('aR').value=s.a;
+  $('fR').setAttribute('aria-valuetext',F);$('dR').setAttribute('aria-valuetext',len(d));$('aR').setAttribute('aria-valuetext',A);
+  $('fNote').textContent=note||(s.k?'The camera moves with the lens, so she stays the same size.':'The camera stays put. Zooming crops the same view.');
+  $('aNote').textContent=s.f/N>76?`Few real ${Math.round(s.f)} mm lenses open this wide.`:'';
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===Math.round(s.f)));
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.k===s.k));
+  document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.x===s.x));
+  $('gridBtn').setAttribute('aria-pressed',grid);$('grid').hidden=!grid;$('uFt').setAttribute('aria-pressed',!metric);$('uM').setAttribute('aria-pressed',metric);
+  markTasks(TASKS,st,done);drawPlan();
+  try{localStorage.setItem('fdl-lens',JSON.stringify({...s,metric,grid,done}))}catch(e){}
+}
+function say(){render();$('sr').textContent=`${Math.round(s.f)} millimetres, ${len(s.d)} away. Sharp zone ${$('dof').textContent}. Gate ${$('vG').textContent}. Blur ${$('vB').textContent}.`}
+
+const plan=$('plan');
+function drawPlan(){
+  const W=plan.clientWidth,H=plan.clientHeight,mg=14,k=(W-2*mg)/(DMAX+GATE+2),hx=mg+(DMAX+.6)*k,X=z=>hx+z*k,mid=H/2-8,Y=x=>mid+x*k;if(!W)return;
+  const f=s.f/1000,v=f*s.d/(s.d-f),[sx]=shiftOf(v,s.d,st.h),edge=(q,z)=>Y((sx+q*SW/2)*z/v),c=X(-s.d),Z=s.d+GATE;
+  const a=X(st.near-s.d),b=Math.max(a+3,X(Math.min(st.far-s.d,GATE))),B=(b-c)/k,A=(a-c)/k;
+  plan.innerHTML=`<defs><clipPath id="pc"><rect width="${W}" height="${H-26}"/></clipPath></defs><g clip-path="url(#pc)">
+  <path d="M${c} ${Y(0)}L${X(GATE)} ${edge(-1,Z)}V${edge(1,Z)}Z" fill="var(--ink)" opacity=".12"/>
+  <path d="M${a} ${edge(-1,A)}L${b} ${edge(-1,B)}V${edge(1,B)}L${a} ${edge(1,A)}Z" fill="var(--red)" opacity=".5"/>
+  ${POSTS.map(z=>[-1,1].map(q=>`<circle cx="${X(z)}" cy="${Y(q*POST_X)}" r="2.5" fill="var(--mute)"/>`).join('')).join('')}
+  <path d="M${X(GATE)} 0V${Y(-1.5)}M${X(GATE)} ${Y(1.5)}V${H}" stroke="var(--mute)" stroke-width="5"/>
+  <circle cx="${hx}" cy="${Y(HER_X)}" r="5" fill="var(--ink)"/><path d="M${c-11} ${Y(0)-5}h8v3l4-3v10l-4-3v3h-8z" fill="var(--red)"/></g>
+  <g font-size="12" fill="var(--mute)"><text x="${hx}" y="${H-10}" text-anchor="middle" fill="var(--ink)">her</text><text x="${X(GATE)}" y="${H-10}" text-anchor="end">gate, ${len(GATE)} behind her</text></g>`}
+new ResizeObserver(up).observe(plan);
+
+$('fR').oninput=()=>{setLens(2**+$('fR').value);up()};
+$('dR').oninput=()=>{setDist(2**+$('dR').value);up()};
+$('aR').oninput=()=>{s.a=+$('aR').value;up()};
+['fR','dR','aR'].forEach(id=>$(id).addEventListener('change',say));
+const pick=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset);say()}};
+pick('fChips',o=>setLens(+o.f));pick('xChips',o=>{s.x=+o.x});
+pick('kChips',o=>{s.k=!!+o.k;note='';anchor={f:s.f,d:s.d}});
+$('gridBtn').onclick=()=>{grid=!grid;say()};
+$('resetBtn').onclick=()=>{s={...START};anchor={f:s.f,d:s.d};note='';grid=false;say()};
+$('uFt').onclick=()=>{metric=false;say()};$('uM').onclick=()=>{metric=true;say()};
+render();
+}
+</script>
+</body>
+</html>

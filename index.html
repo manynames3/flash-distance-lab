@@ -7,35 +7,12 @@
 <meta name="claude:search" content="An interactive flash exposure simulator that teaches the inverse-square law to learning photographers. Move a strobe closer or farther from a seated portrait subject, switch between a bare flash and softboxes, change power in third stops, and watch the photo expose pixel by pixel, a handheld-meter style readout, a test sphere showing shadow softness and a top-down floor plan. Includes background falloff, highlight clipping stripes, a hold-as-reference button and practice challenges.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Chivo+Mono:wght@400;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE: a patient studio assistant; exact, calm, hands-on.
-   IDEA: a handheld flash meter held up to a real studio set, with the floor plan and a test ball beside it.
-   PICTURE: the studio photo exposed pixel by pixel, a moving strobe or softbox, a meter LCD, a lit test sphere, a top-down plan.
-   COLOUR and TYPE: seamless-paper grey ground, meter-body charcoal, LCD grey-green, trigger red; Archivo (condensed for labels) + Chivo Mono numerals.
-   LAYOUT: photo, plan and sphere as one picture on the left, meter + controls on the right; practice under the photo; the rule below. */
-:root{color-scheme:light dark;--bg:light-dark(#d8d5cf,#191918);--ink:light-dark(#151514,#ecebe7);--mute:light-dark(#55534f,#a5a39d);--line:light-dark(#b2aea6,#3a3936);--body:#1e1f1f;--lcd:#c4ccbd;--lcdink:#1b2119;--red:#e2362b;--ok:light-dark(#1f6b3a,#7fd49b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-.num{font-family:"Chivo Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-h1,h2{font-stretch:78%;font-weight:750;line-height:1.05;text-wrap:balance;margin:0}
-button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="lab.css">
 </head>
 <body>
 
-<style>
-.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
-.top h1{font-size:clamp(32px,4.4vw,52px)}
-.top p{margin:6px 0 0;color:var(--mute);max-width:58ch}
-.unit{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
-.unit button{border:0;background:none;border-radius:999px;min-height:44px;padding:0 14px;cursor:pointer;color:var(--mute)}
-.unit button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-</style>
 <header class="band" style="padding-bottom:0"><div class="wrap">
+  <nav class="labs" aria-label="Labs"><a href="./" aria-current="page">Flash distance</a><a href="room-light/">Room light</a><a href="lens/">Lens</a></nav>
   <div class="top">
     <div>
       <h1>Twice the distance, a quarter of the light.</h1>
@@ -45,27 +22,6 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--r
   </div>
 </div></header>
 
-<style>
-.lab{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
-.lab>aside{grid-row:span 2}.practice{grid-column:1;margin-top:8px}
-@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}.lab>aside{grid-row:auto}}
-.frame{position:relative;aspect-ratio:1672/941;overflow:hidden;border-radius:4px;background:#000;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
-.frame>img,.frame>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
-.beam{position:absolute;top:8.6%;height:44%;transition:left .2s,width .2s,opacity .2s;background:linear-gradient(90deg,rgba(255,250,235,.5),rgba(255,250,235,0));mix-blend-mode:screen}
-.rig{position:absolute;bottom:13%;height:82%;width:auto;transition:left .2s;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
-.tag{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
-.tag span{background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:3px 8px;border-radius:3px}
-.tag .warn{background:var(--red)}
-.exif{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin:8px 2px 14px}
-.under{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;align-items:stretch}
-@media(max-width:520px){.under{grid-template-columns:minmax(0,1fr)}}
-.plan{position:relative;height:150px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.plan svg{position:absolute;inset:0;width:100%;height:100%}
-.ball{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0 8px}
-.ball canvas{display:block;width:100%;height:110px}
-.ball p{margin:2px 0 0;font-size:13px;color:var(--mute)}.ball b{color:var(--ink);font-weight:600}
-.cap{font-size:13px;color:var(--mute);margin:6px 2px 0}
-</style>
 <main class="band" style="padding-top:0"><div class="wrap lab">
   <section aria-label="Studio set">
     <div class="frame" id="frame">
@@ -88,36 +44,6 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--r
     </div>
   </section>
 
-<style>
-.meter{background:var(--body);color:#e9e8e3;border-radius:14px;padding:16px;box-shadow:0 22px 40px -26px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08) inset}
-.mhead{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#9b9a95;margin:0 4px 10px}
-.lcd{background:var(--lcd);color:var(--lcdink);border-radius:6px;padding:12px 14px 10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
-.lcd small{display:block;font-size:13px;opacity:.75}
-.big{display:flex;align-items:baseline;gap:4px;font-size:clamp(46px,6vw,68px);line-height:1;font-weight:600;margin:4px 0 2px}
-.big sub{font-size:.38em;vertical-align:baseline}
-.lrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;border-top:1px solid rgba(27,33,25,.25);padding-top:7px;margin-top:8px}
-.lrow b{font-weight:600;text-align:right}
-.scale{position:relative;height:46px;margin:30px 4px 0}
-.ticks{position:absolute;left:0;right:0;top:12px;height:8px;background:repeating-linear-gradient(90deg,#77766f 0 1px,transparent 1px calc(12.5% - .125px));border-bottom:1px solid #77766f}
-.nums{position:absolute;left:0;right:0;top:24px;display:flex;justify-content:space-between;font-size:13px;color:#9b9a95;margin:0 -6px}
-.mark{position:absolute;top:0;width:0;transition:left .2s}
-.mark i{position:absolute;left:-7px;top:0;width:14px;height:12px;clip-path:polygon(0 0,100% 0,50% 100%)}
-.mark span{position:absolute;left:-30px;width:60px;text-align:center;top:-16px;font-size:12px}
-#mS i{background:var(--red)}#mB i{background:#c4ccbd}
-.hold{display:flex;gap:8px;margin-top:12px}
-.hold button{flex:1;min-height:44px;border-radius:999px;border:1px solid #4a4a47;background:#2a2b2b;color:#e9e8e3;cursor:pointer}
-.hold .primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-.ctl{margin-top:18px}
-.ctl label,.ctl .lab2{display:flex;justify-content:space-between;font-weight:600;font-stretch:88%;margin:0}
-.ctl output{font-weight:600}
-input[type=range]{width:100%;accent-color:var(--red);height:44px;margin:0}
-.chips{display:grid;gap:6px}#dChips{grid-template-columns:repeat(7,1fr)}#pChips{grid-template-columns:repeat(8,1fr)}#mChips{grid-template-columns:repeat(3,1fr);margin-top:6px}
-@media(max-width:520px){#pChips{grid-template-columns:repeat(4,1fr)}}
-.chips button{min-height:44px;padding:0 2px;font-size:13px;border:1px solid var(--line);background:none;border-radius:4px;cursor:pointer}
-#mChips button{font-family:Archivo,system-ui,sans-serif;font-size:14px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
-</style>
   <aside aria-label="Meter and controls">
     <div class="meter">
       <div class="mhead"><span>Flash meter</span><span class="num" id="refTxt">Ref 4 ft · 1/16 · bare</span></div>
@@ -163,30 +89,12 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px;margin:0}
     </div>
   </aside>
 
-<style>
-h2{font-size:clamp(28px,3vw,36px);margin-bottom:14px}
-.tasks{list-style:none;padding:0;margin:0}
-.tasks li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.tasks .box{width:22px;height:22px;border:2px solid var(--line);border-radius:50%;margin-top:2px;display:grid;place-items:center;transition:all .2s}
-.tasks li.done .box{background:var(--ok);border-color:var(--ok)}
-.tasks li.done .box::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.tasks b{display:block;font-weight:600}.tasks span{color:var(--mute);font-size:15px}
-</style>
   <section class="practice" aria-label="Practice">
     <h2>Try these on the set</h2>
     <ol class="tasks" id="tasks"></ol>
   </section>
 </div></main>
 
-<style>
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(20px,4vw,56px);border-top:1px solid var(--line);padding-top:clamp(20px,3vw,36px)}
-.two p:not(.hint){margin:0 0 14px}.two p b{font-weight:650}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{font-weight:600;font-stretch:88%;text-align:right;padding:8px 6px;border-bottom:2px solid var(--ink)}th:first-child,td:first-child{text-align:left}
-@media(max-width:400px){table{font-size:13px}th,td{padding-inline:3px}}
-td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-footer{font-size:13px;color:var(--mute)}
-</style>
 <section class="band" style="padding-top:0"><div class="wrap two">
   <div>
     <h2>The rule, worked out</h2>
@@ -205,11 +113,10 @@ footer{font-size:13px;color:var(--mute)}
 
 <footer class="band" style="padding-top:0"><div class="wrap">©2026 Supreme AI Ventures LLC · Softbox light loss uses typical values; yours will vary by a few tenths.</div></footer>
 
+<script src="lab.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id);
 const F=['1','1.4','2','2.8','4','5.6','8','11','16','22','32','45','64'];
-const PW={'-7':'1/128','-6':'1/64','-5':'1/32','-4':'1/16','-3':'1/8','-2':'1/4','-1':'1/2','0':'1/1'};
 // size: lit face in ft (bare ~7" reflector); loss: stops eaten vs bare (typical)
 const MOD=[{k:'bare',n:'Bare',size:.6,loss:0,note:'A bare flash with its standard reflector.'},
  {k:'box2',n:'2 ft box',ncm:'60 cm box',size:2,loss:1,note:'A 2 ft softbox. Costs about 1 stop of light.'},
@@ -222,9 +129,6 @@ try{const s=JSON.parse(localStorage.getItem('fdl')||'null');if(s){ref={m:0,...(s
 // Light from a uniform disc of radius R (ft) at distance x on its axis; tends to 1/x² far away.
 const irr=(x,R)=>R<.4?1/(x*x):2*(1-x/Math.hypot(x,R))/(R*R);
 const lightAt=(x,m)=>irr(x,MOD[m].size/2)*2**-MOD[m].loss;
-const thirds=v=>Math.round(v*3)/3;
-const ev=v=>(Math.abs(v)<.05?'±0.0':(v>0?'+':'−')+Math.abs(v).toFixed(1))+' EV';
-function power(p){p=thirds(p);let w=Math.floor(p+1e-6),t=Math.round((p-w)*3);return PW[w]+(t?` +${(t/3).toFixed(1)}`:'')}
 const dist=ft=>metric?`${(ft*.3048).toFixed(ft<4?2:1)} m`:`${+ft.toFixed(2)} ft`;
 const mname=m=>metric&&MOD[m].ncm?MOD[m].ncm:MOD[m].n;
 function mult(x){if(Math.abs(x-1)<.02)return'same';if(x>1)return`×${+x.toFixed(x<10?2:1)}`;return`1/${+(1/x).toFixed(1/x<10?2:0)} as much`}
@@ -242,21 +146,13 @@ const TASKS=[
  ['Even light, front to back','Get the wall within 1 stop of her. How far back does the light have to go?',s=>s.B>=-1],
  ['Soft light costs light','Put the 4 ft box on at 4 ft. Watch the shadow soften, then win back f/5.6 with power.',s=>s.m===2&&Math.abs(s.d-4)<.01&&Math.abs(s.S)<.17&&s.def],
  ['Your own reference','Pick any setup you like, press Hold as reference, then move the light and fix it with power.',s=>!s.def&&Math.abs(s.d-s.ref.d)>.4&&Math.abs(s.S)<.17]];
-$('tasks').innerHTML=TASKS.map((t,i)=>`<li id="t${i}"><div class="box"></div><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('');
+drawTasks(TASKS);
 
 // ---- per-pixel exposure on a canvas, using a cut-out mask of her ----
 const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
 let px=null; // {W,H,lin,mask,maskN,out}
-const dec=new Float32Array(256).map((_,i)=>{const c=i/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
-const ENC=new Uint8ClampedArray(4097).map((_,i)=>{const l=i/4096;return Math.round(255*(l<=.0031308?12.92*l:1.055*l**(1/2.4)-.055))});
-function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
-Promise.all([loadImg('assets/studio.jpg'),loadImg('assets/subject-mask.png')]).then(([im,mk])=>{
-  const W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
-  g.drawImage(im,0,0,W,H);const a=g.getImageData(0,0,W,H).data;
-  g.clearRect(0,0,W,H);g.drawImage(mk,0,0,W,H);const b=g.getImageData(0,0,W,H).data;
-  const N=W*H,lin=new Float32Array(N*3),mask=new Float32Array(N);let maskN=0;
-  for(let i=0;i<N;i++){lin[i*3]=dec[a[i*4]];lin[i*3+1]=dec[a[i*4+1]];lin[i*3+2]=dec[a[i*4+2]];mask[i]=b[i*4]/255;maskN+=mask[i]>.5}
-  cv.width=W;cv.height=H;px={W,H,lin,mask,maskN,out:cx.createImageData(W,H)};
+loadPhoto('assets/').then(p=>{
+  px={...p,out:cx.createImageData(p.W,p.H)};cv.width=p.W;cv.height=p.H;
   cv.hidden=false;$('photo').hidden=true;up();
 }).catch(()=>{});
 function paint(gs,gw){
@@ -343,7 +239,7 @@ function render(){
   if(need>1e-6){$('match').textContent=`Full power is ${need.toFixed(1)} stops short`;$('matchNote').textContent='Raise ISO, open the aperture, or bring the light closer.'}
   else if(need<-7-1e-6){$('match').textContent='Below 1/128';$('matchNote').textContent='Stop down, lower ISO, or add an ND gel.'}
   else{$('match').textContent=power(need);const k=need-p;$('matchNote').textContent=Math.abs(k)<.05?'You are there.':`${k>0?'Up':'Down'} ${Math.abs(k).toFixed(1)} stops from where the dial is now.`}
-  TASKS.forEach((tk,i)=>{if(!done.includes(i)&&tk[2](st))done.push(i);$('t'+i).classList.toggle('done',done.includes(i))});
+  markTasks(TASKS,st,done);
   drawPlan();
   try{localStorage.setItem('fdl',JSON.stringify({ref,metric,d,p,b,m,done}))}catch(e){}
 }

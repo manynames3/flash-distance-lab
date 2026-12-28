@@ -2,7 +2,15 @@
 
 [Open the lab](https://flash-distance-lab.pages.dev) to see how moving a flash changes a portrait. Watch the meter, the highlights on the face and the brightness of the wall behind it.
 
-## Try it in one minute
+## The labs
+
+| Lab | Page | The one idea |
+| --- | --- | --- |
+| Flash distance | `/` | Twice the distance, a quarter of the light |
+| Room light | `/room-light/` | The shutter sets the room; the flash ignores it |
+| Lens | `/lens/` | Stepping back makes the background grow; zooming only crops |
+
+## Try the flash distance lab in one minute
 
 1. Choose a bare flash and set a reference exposure at 4 ft.
 2. Move the flash to 8 ft without changing power. The subject loses two stops.
@@ -32,7 +40,7 @@ That means distance changes are dramatic. Moving a flash from 4 ft to 8 ft does 
 
 From the repository root, run `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). No build step is required.
 
-The page is one static `index.html`. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately.
+Each lab is one static `index.html`. They share `lab.css` and `lab.js`, and `node test.mjs` checks the exposure and lens sums. `assets/subject-mask.png` is a cut-out mask of the subject used to expose her and the wall separately. The lens lab draws `subject-cutout.webp` over a street rendered in Blender by `tools/plates.py`, with every piece at a real distance behind her, and needs WebGL 2.
 
 ## Cloudflare Pages
 
