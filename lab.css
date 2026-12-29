@@ -121,3 +121,4 @@ footer{font-size:13px;color:var(--mute)}
 @media(max-width:400px){.tasks .chips{grid-template-columns:1fr}}
 /* A wide phone on its side: let the photo's column run as long as the controls, and move practice below both. */
 @media(min-width:761px) and (max-height:500px){.lab>section:first-child{grid-row:span 2}.practice{grid-column:1/-1}.frame{width:min(100%,107svh);margin-inline:auto}}
+.tag[hidden]{display:none}

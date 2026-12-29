@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Flash distance | `/` | Twice the distance, a quarter of the light |
 | Flash + room | `/room-light/` | The shutter sets the room; the flash ignores it |
-| Lens | `/lens/` | Stepping back makes the background grow; zooming only crops |
+| Lens | `/lens/` | Step back, zoom in, and the background grows; zooming alone only crops |
 
 ## Try the flash distance lab in one minute
 

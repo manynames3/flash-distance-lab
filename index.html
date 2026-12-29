@@ -45,7 +45,7 @@
     <div class="under">
       <div>
         <div class="plan"><svg id="plan" role="img" aria-label="Top-down floor plan of the set"></svg></div>
-        <p class="cap">Seen from above. The wall is the grey seamless behind her.</p>
+        <p class="cap">Seen from above. The sums use the simplest set: light, her and wall in one line. In the photo the light stands to one side, so a real wall would read differently.</p>
       </div>
       <div class="ball">
         <canvas id="ball" role="img" aria-label="Test sphere lit by the current light"></canvas>
@@ -86,7 +86,7 @@
       <label for="pR">Flash power <output id="pO" class="num">1/16</output></label>
       <input id="pR" type="range" min="-7" max="0" step="0.3333333" value="-4">
       <div class="chips" id="pChips"></div>
-      <p class="hint">Steps in thirds, the way most strobes count: 1/16 +0.3, +0.7, then 1/8.</p>
+      <p class="hint">Steps in thirds, the way most strobes count: 1/16 +0.3, +0.7, then 1/8. This flash is about as strong as a speedlight: full power gives f/22 at 4 ft (1.2 m) and ISO 100. Studio strobes can be up to 3 stops stronger.</p>
     </div>
     <div class="ctl">
       <label for="bR">Subject to wall <output id="bO" class="num">4 ft</output></label>
@@ -116,12 +116,12 @@
     <h2>Where the rule bends</h2>
     <p><b>Big softboxes up close.</b> A 4 ft softbox at 2 ft is not a point of light, so moving it closer gains less than the table says. Try it above: from 4 ft to 2 ft the bare flash gains 2 stops, the 4 ft box only about 1.5.</p>
     <p><b>Softness is size from her point of view.</b> The same box looks bigger, and lights softer, the closer it gets. Moving a softbox back makes it both darker and harder.</p>
-    <p><b>Bounced flash.</b> Distance is measured along the path the light travels, flash to ceiling to subject, not flash to subject.</p>
+    <p><b>Bounced flash.</b> Distance is measured along the path the light travels, flash to ceiling to subject, not flash to subject. The ceiling soaks up some light too.</p>
     <p><b>TTL and high-speed sync.</b> TTL adjusts power for you, so distance changes feel free; the ratio to the background still changes. HSS spends power fast, so you hit full power sooner.</p>
   </div>
 </div></section>
 
-<footer class="band" style="padding-top:0"><div class="wrap">©2026 Supreme AI Ventures LLC · Softbox light loss uses typical values; yours will vary by a few tenths.</div></footer>
+<footer class="band" style="padding-top:0"><div class="wrap">©2026 Supreme AI Ventures LLC · Softbox light loss uses typical values; yours can differ by half a stop or more.</div></footer>
 
 <script src="lab.js"></script>
 <script>
@@ -129,8 +129,8 @@
 const F=['1','1.4','2','2.8','4','5.6','8','11','16','22','32','45','64'];
 // size: lit face in ft (bare ~7" reflector); loss: stops eaten vs bare (typical)
 const MOD=[{k:'bare',n:'Bare',size:.6,loss:0,note:'A bare flash with its standard reflector.'},
- {k:'box2',n:'2 ft box',ncm:'60 cm box',size:2,loss:1,note:'A 2 ft softbox. Costs about 1 stop of light.'},
- {k:'box4',n:'4 ft box',ncm:'120 cm box',size:4,loss:1.3,note:'A 4 ft softbox. Costs about 1⅓ stops of light.'}];
+ {k:'box2',n:'2 ft box',ncm:'60 cm box',size:2,loss:1.5,note:'A 2 ft softbox. Costs about 1½ stops of light.'},
+ {k:'box4',n:'4 ft box',ncm:'120 cm box',size:4,loss:1.67,note:'A 4 ft softbox. Costs about 1⅔ stops of light.'}];
 const SX=81, PPF=4.05; // subject x (% of frame) and % of frame per foot
 const D0=4,B0FT=4;      // the photo as shot: bare flash, 4 ft, wall 4 ft behind her
 let ref={d:4,p:-4,m:0}, metric=false, mi=0, done=[];
@@ -159,15 +159,15 @@ const TASKS=[
  {name:'Same picture, new distance',ask:'The light moves from 4 ft to 8 ft (1.2 to 2.4 m). How much light does she lose?',a:['Half: 1 stop','Three quarters: 2 stops','Seven eighths: 3 stops'],r:1,
   go:'Move the light to 8 ft (2.4 m) and get back to f/5.6 using power only.',ok:s=>Math.abs(s.d-8)<.01&&back(s),
   why:'At twice the distance the same light spreads over four times the area, so she gets a quarter of it. Going from 1/16 to 1/4 power wins those two stops back.'},
- {name:'Black background',ask:'You want the grey wall to go black. Where should the light go?',a:['Closer to her','Further from her','It makes no difference'],r:0,
+ {name:'Darker background',ask:'You want the grey wall much darker. Where should the light go?',a:['Closer to her','Further from her','It makes no difference'],r:0,
   go:'Make the wall at least 3 stops darker than her while the meter still reads f/5.6.',ok:s=>s.B<=-3&&back(s),
-  why:'With the light close to her, the few extra feet to the wall are a big jump in distance, so the wall falls away fast. Turn the power down to keep her at f/5.6.'},
+  why:'With the light close to her, the few extra feet to the wall are a big jump in distance, so the wall falls away fast. Turn the power down to keep her at f/5.6. Three stops under, grey turns dark grey. For black, move her further from the wall as well.'},
  {name:'Even light, front to back',ask:'The wall is 4 ft (1.2 m) behind her. How far back must the light be before the wall is within 1 stop of her?',a:['About 6 ft (1.8 m)','About 10 ft (3 m)','About 16 ft (4.9 m)'],r:1,
   go:'Leave the wall at 4 ft (1.2 m) and move the light back until the wall is within 1 stop of her.',ok:s=>s.B>=-1&&s.b===4,
   why:'From 10 ft, the wall is only 1.4 times as far from the light as she is, and 1.4 times the distance costs one stop. The further back the light, the less those 4 ft matter.'},
- {name:'Soft light costs light',ask:'You swap the bare flash for a 4 ft (120 cm) box and leave it 4 ft (1.2 m) from her. What does it cost?',a:['Nothing','About 1½ stops','About 4 stops'],r:1,
+ {name:'Soft light costs light',ask:'You swap the bare flash for a 4 ft (120 cm) box and leave it 4 ft (1.2 m) from her. What does it cost?',a:['Nothing','About 2 stops','About 4 stops'],r:1,
   go:'Put the big box on at 4 ft (1.2 m). Watch the shadow soften, then win back f/5.6 with power.',ok:s=>s.m===2&&Math.abs(s.d-4)<.01&&back(s),
-  why:'The fabric takes about 1⅓ stops. The edges of so big a box are also further from her than its middle, which costs a little more. You pay in power for a softer shadow.'},
+  why:'The fabric takes about 1⅔ stops. The edges of so big a box are also further from her than its middle, which costs a little more. You pay in power for a softer shadow.'},
  {name:'Your own reference',ask:'Your light is where you like it, then it has to go back by half as much again, say from 4 ft to 6 ft. How much power brings the picture back?',a:['About half a stop','A little over 1 stop','About 3 stops'],r:1,
   go:'Pick any setup you like and press Hold as reference. Then move the light and fix it with power.',ok:s=>!s.def&&Math.abs(s.d-s.ref.d)>.4&&Math.abs(s.S)<.17,
   why:'Light falls with the square of the distance: 1.5 × 1.5 is 2.25 times less light, a little over one stop. Only the ratio counts, so it works from any starting point. Drag the line across the photo: she matches, but the wall does not.'}];

@@ -4,10 +4,10 @@
 const thirds=v=>Math.round(v*3)/3;
 const SYNC=2+17/3; // 1/200 s, in shutter stops
 // Bare flash at 4 ft: 1/16 power meters f/5.6 at ISO 100, as in the distance lab. No T in it: the flash is over before the shutter closes.
-const flashStops=(p,A,iso)=>(p+4)+(5-A)+iso;
+const flashStops=(p,A,iso)=>(p+2)+(5-A)+iso; // a speedlight in a small softbox at 4 ft: full power gives f/11 at ISO 100
 const roomStops=(room,A,T,iso)=>room+iso-A-T; // room is its EV at ISO 100
 const litShare=T=>Math.min(1,2**(SYNC-T));    // share of the frame the flash reaches; above sync the second curtain covers the rest
-const powerFor=(A,iso)=>thirds(A-9-iso);      // flash power that exposes her correctly
+const powerFor=(A,iso)=>thirds(A-7-iso);      // flash power that exposes her correctly
 
 // ---- optics, in metres. A full-frame sensor cropped to the shape of the picture ----
 const SW=.036,SH=SW*941/1672,COC=.00003;

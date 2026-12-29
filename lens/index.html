@@ -6,7 +6,7 @@
 <title>Lens and Framing · Flash Distance Lab</title>
 <meta name="description" content="See what focal length, camera distance and aperture each do to a portrait. Keep her the same size and watch the street behind her grow, or stand still and see that zooming only crops.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://flash-distance-lab.pages.dev/lens/">
-<meta property="og:title" content="Step back and the background grows"><meta property="og:description" content="Change the lens and walk to keep her the same size, and watch the street behind her.">
+<meta property="og:title" content="Step back, zoom in, and the background grows"><meta property="og:description" content="Change the lens and walk to keep her the same size, and watch the street behind her.">
 <meta property="og:image" content="https://flash-distance-lab.pages.dev/assets/share-lens.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A seated woman in an evening street with blurred lights behind her">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.png" sizes="180x180"><link rel="icon" href="../assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../assets/icon.png">
@@ -30,7 +30,7 @@ td:nth-child(n+2){white-space:normal}
   <nav class="labs" aria-label="Labs"><a href="../">Flash distance</a><a href="../room-light/">Flash + room</a><a href="./" aria-current="page">Lens</a></nav>
   <div class="top">
     <div>
-      <h1>Step back and the background grows.</h1>
+      <h1>Step back, zoom in, and the background grows.</h1>
       <p>Change the lens while you walk to keep her the same size, and watch the stone gate behind her. Then stand still and just zoom: the picture is only cropped.</p>
     </div>
     <div class="unit" role="group" aria-label="Units"><button id="uFt" aria-pressed="true">Feet</button><button id="uM" aria-pressed="false">Metres</button></div>
@@ -103,7 +103,7 @@ td:nth-child(n+2){white-space:normal}
   </div>
   <div>
     <h2>Worth knowing</h2>
-    <p><b>Same framing, nearly the same depth of field.</b> Keep her the same size at one aperture and the sharp zone barely changes between lenses. The long lens looks blurrier because it magnifies the blur behind her.</p>
+    <p><b>Same framing, nearly the same depth of field.</b> Keep her the same size at one aperture and the sharp zone barely changes between lenses, until a wide lens at a small aperture stretches it to the horizon. The long lens looks blurrier because it magnifies the blur behind her.</p>
     <p><b>Faces change too.</b> Up close, a nose looks larger and ears smaller. She is a flat photo here, so you will not see that. Stay about 5 ft (1.5 m) or more away for a natural-looking face.</p>
     <p><b>Look room.</b> Space in front of someone's eyes feels calm; a frame edge right at their nose feels cramped. She is looking to the left.</p>
     <p><b>Smaller sensors.</b> These focal lengths are for full frame. On a typical APS-C camera, a 35 mm lens frames like about 52 mm here.</p>
@@ -135,8 +135,8 @@ const TASKS=[
   go:'Choose Stand still, zoom in or out by half again, and check the gate next to her.',ok:q=>!q.k&&Math.max(s.f/anchor.f,anchor.f/s.f)>=1.45,
   why:'Zooming enlarges everything together, like cropping the picture. The gate stays the same share of her height until you move your feet.'},
  {name:'Melt the background',ask:'She stays the same size and the aperture stays at f/2.8. Which lens blurs the gate most?',a:['35 mm','85 mm','200 mm'],r:2,
-  go:'Get the blur at the gate to 3% of the frame. It takes the right lens and the right aperture.',ok:q=>q.blur>=3,
-  why:'The long lens magnifies the blur behind her, and a wide aperture makes that blur bigger still. The depth that looks sharp on her changes with the aperture, but hardly with the lens.'},
+  go:'Get the blur at the gate to 2.8% of the frame. It takes the right lens and the right aperture.',ok:q=>q.blur>=2.8,
+  why:'The long lens magnifies the blur behind her, and a wide aperture makes that blur bigger still. A 200 mm at f/2.8 or an 85 mm at f/1.4 gets you there. The depth that looks sharp on her changes with the aperture, but hardly with the lens.'},
  {name:'Show where she is',ask:'You want the gate as sharp as she is. Which aperture helps most?',a:['f/1.4','f/4','f/16'],r:2,
   go:'Fit her whole figure in the frame, with the gate sharp as well.',ok:q=>q.h>=1.85&&q.far>=q.d+GATE,
   why:'A small aperture deepens the sharp zone, and so do a short lens and a step back. Deep enough, it runs all the way to the horizon.'},
